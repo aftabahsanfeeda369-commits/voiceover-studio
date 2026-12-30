@@ -1,0 +1,2582 @@
+<!DOCTYPE html>
+<html lang="bn" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2D Animation AI Voiceover Studio</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Bengali:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'monospace']
+          },
+          colors: {
+            studio: {
+              bg: '#090C12',
+              panel: '#10151F',
+              card: '#161C29',
+              elevated: '#1D2535',
+              border: '#252F42',
+              muted: '#8B97AD',
+              accent: '#6366F1',
+              cyan: '#22D3EE',
+              emerald: '#10B981',
+              amber: '#F59E0B',
+              rose: '#F43F5E'
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #090C12;
+      color: #E8EDF5;
+      font-family: 'Inter', 'Noto Sans Bengali', 'Noto Sans Devanagari', system-ui, sans-serif;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #0C1018; }
+    ::-webkit-scrollbar-thumb { background: #2A354B; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3D4C6B; }
+
+    /* Styled range sliders */
+    input[type="range"].studio-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      background: #232D42;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #6366F1;
+      border: 2px solid #E8EDF5;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].studio-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    input[type="range"].studio-slider::-moz-range-thumb {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #6366F1;
+      border: 2px solid #E8EDF5;
+      box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25);
+    }
+
+    /* Info tooltip */
+    .info-tip-wrap { position: relative; display: inline-flex; align-items: center; }
+    .info-tip-box {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      right: 0;
+      width: 230px;
+      background: #1B2334;
+      border: 1px solid #384664;
+      color: #DCE4F2;
+      font-size: 11px;
+      line-height: 1.45;
+      padding: 8px 10px;
+      border-radius: 8px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+      z-index: 90;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(4px);
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .info-tip-wrap:hover .info-tip-box,
+    .info-tip-wrap:focus-within .info-tip-box,
+    .info-tip-wrap.open .info-tip-box {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0);
+    }
+
+    /* Clip selection & dragging */
+    .timeline-clip {
+      position: absolute;
+      top: 6px;
+      bottom: 6px;
+      border-radius: 8px;
+      overflow: hidden;
+      cursor: grab;
+      user-select: none;
+      transition: box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+    .timeline-clip:active { cursor: grabbing; }
+    .timeline-clip.selected {
+      box-shadow: 0 0 0 2px #FFFFFF, 0 6px 18px rgba(99, 102, 241, 0.35);
+      z-index: 20;
+    }
+    .tag-pill {
+      display: inline-block;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: rgba(34, 211, 238, 0.14);
+      color: #67E8F9;
+      border: 1px solid rgba(34, 211, 238, 0.28);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      margin: 0 2px;
+    }
+    .tag-pill-pause {
+      background: rgba(245, 158, 11, 0.14);
+      color: #FCD34D;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    .tag-pill-emo {
+      background: rgba(168, 85, 247, 0.16);
+      color: #D8B4FE;
+      border-color: rgba(168, 85, 247, 0.3);
+    }
+    .playhead-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #F43F5E;
+      pointer-events: none;
+      z-index: 40;
+      box-shadow: 0 0 10px rgba(244, 63, 94, 0.7);
+    }
+    .playhead-line::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -5px;
+      width: 0;
+      height: 0;
+      border-left: 6px solid transparent;
+      border-right: 6px solid transparent;
+      border-top: 9px solid #F43F5E;
+    }
+  </style>
+</head>
+<body class="h-screen flex flex-col bg-studio-bg text-slate-100 select-none md:select-auto">
+
+  <!-- TOP HEADER BAR -->
+  <header class="flex-none border-b border-studio-border bg-studio-panel/95 backdrop-blur px-3 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <!-- Left: Brand & Project Title -->
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-indigo-500 to-cyan-400 flex items-center justify-center shadow-lg shadow-indigo-500/20 flex-none">
+        <svg viewBox="0 0 24 24" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+          <path d="M4 12v0M8 8v8M12 5v14M16 9v6M20 12v0" />
+        </svg>
+      </div>
+      <div class="min-w-0">
+        <input id="projectTitleInput" type="text" value="রহস্যময় জঙ্গল — Episode 01"
+          class="bg-transparent text-sm font-semibold text-white border border-transparent hover:border-studio-border focus:border-studio-accent focus:bg-studio-card rounded px-1.5 py-0.5 outline-none w-44 sm:w-56 truncate" />
+        <div class="flex items-center gap-1.5 px-1.5 text-[10px] text-studio-muted">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
+          <span id="saveStatusText" data-i18n="savedLocal">ব্রাউজারে সংরক্ষিত</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Center/Right Controls -->
+    <div class="flex items-center gap-1.5 flex-wrap">
+      <!-- UI Language Switcher (Decoupled from TTS Language) -->
+      <div class="flex items-center bg-studio-card border border-studio-border rounded-lg p-0.5" title="UI Display Language">
+        <button id="uiLangBnBtn" type="button" class="px-2 py-1 text-[11px] font-medium rounded-md transition">বাংলা</button>
+        <button id="uiLangEnBtn" type="button" class="px-2 py-1 text-[11px] font-medium rounded-md transition">EN</button>
+      </div>
+
+      <!-- Processing Mode Toggle: Normal vs Batch -->
+      <div class="flex items-center bg-studio-card border border-studio-border rounded-lg p-0.5">
+        <button id="modeNormalBtn" type="button" class="px-2 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1">
+          <i data-lucide="sliders-horizontal" class="w-3 h-3"></i>
+          <span data-i18n="normalMode">নরমাল</span>
+        </button>
+        <button id="modeBatchBtn" type="button" class="px-2 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1">
+          <i data-lucide="layers" class="w-3 h-3"></i>
+          <span data-i18n="batchMode">ব্যাচ</span>
+        </button>
+      </div>
+
+      <!-- TTS Script Language Selector -->
+      <select id="ttsLangSelect" class="bg-studio-card border border-studio-border text-xs text-slate-200 rounded-lg px-2 py-1.5 outline-none focus:border-studio-accent">
+        <option value="bn-BD">বাংলা (BD)</option>
+        <option value="bn-IN">বাংলা (IN)</option>
+        <option value="hi-IN">हिन्दी (IN)</option>
+        <option value="en-US">English (US)</option>
+        <option value="en-GB">English (UK)</option>
+        <option value="en-IN">English (IN)</option>
+      </select>
+
+      <!-- Undo / Redo -->
+      <div class="hidden sm:flex items-center gap-0.5 border-l border-studio-border pl-1.5">
+        <button id="undoBtn" type="button" class="p-1.5 rounded-lg hover:bg-studio-elevated text-slate-300 disabled:opacity-30" title="Undo (Ctrl+Z)">
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="redoBtn" type="button" class="p-1.5 rounded-lg hover:bg-studio-elevated text-slate-300 disabled:opacity-30" title="Redo (Ctrl+Y)">
+          <i data-lucide="redo-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Settings (Dynamic HF Backend URL) -->
+      <button id="openSettingsBtn" type="button" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-xs text-slate-200 transition">
+        <span id="backendStatusDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+        <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+        <span class="hidden sm:inline" data-i18n="settings">সেটিংস</span>
+      </button>
+
+      <!-- Export -->
+      <button id="openExportBtn" type="button" class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-md shadow-indigo-600/25 transition">
+        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+        <span data-i18n="exportBtn">এক্সপোর্ট</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- BACKEND NOTICE BANNER (shown when user clicks remote action without HF URL) -->
+  <div id="backendNoticeBanner" class="hidden flex-none bg-amber-500/10 border-b border-amber-500/30 px-4 py-1.5 flex items-center justify-between gap-2 text-xs text-amber-200">
+    <div class="flex items-center gap-2 min-w-0">
+      <i data-lucide="info" class="w-4 h-4 flex-none text-amber-400"></i>
+      <span id="backendNoticeText" class="truncate" data-i18n="backendBannerMsg">কাস্টম Hugging Face ব্যাকএন্ড URL সেট করা নেই। ব্রাউজার প্রিভিউ মোডে অডিও চলছে—সম্পূর্ণ AI ক্লোনিংয়ের জন্য সেটিংসে URL দিন।</span>
+    </div>
+    <div class="flex items-center gap-2 flex-none">
+      <button id="bannerGoSettingsBtn" type="button" class="px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 font-medium text-amber-100" data-i18n="openSettings">সেটিংস খুলুন</button>
+      <button id="bannerCloseBtn" type="button" class="text-amber-300 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    </div>
+  </div>
+
+  <!-- MOBILE TAB SWITCHER -->
+  <nav class="lg:hidden flex-none flex border-b border-studio-border bg-studio-panel">
+    <button type="button" data-mobile-tab="script" class="mobile-tab-btn flex-1 py-2 text-xs font-medium text-indigo-400 border-b-2 border-indigo-500" data-i18n="tabScript">স্ক্রিপ্ট</button>
+    <button type="button" data-mobile-tab="timeline" class="mobile-tab-btn flex-1 py-2 text-xs font-medium text-slate-400 border-b-2 border-transparent" data-i18n="tabTimeline">টাইমলাইন</button>
+    <button type="button" data-mobile-tab="inspector" class="mobile-tab-btn flex-1 py-2 text-xs font-medium text-slate-400 border-b-2 border-transparent" data-i18n="tabInspector">ভয়েস ও অডিও</button>
+  </nav>
+
+  <!-- MAIN WORKSPACE -->
+  <div class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[340px_1fr_300px] xl:grid-cols-[370px_1fr_320px] overflow-hidden">
+
+    <!-- LEFT PANEL: SCRIPT & AI DIRECTION ASSISTANT -->
+    <aside id="panelScript" class="flex flex-col min-h-0 border-r border-studio-border bg-studio-panel overflow-hidden">
+      <!-- Panel Header -->
+      <div class="flex-none p-3 border-b border-studio-border flex items-center justify-between gap-2">
+        <div>
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-300" data-i18n="scriptEditorTitle">স্ক্রিপ্ট ও ডায়ালগ এডিটর</h2>
+          <p class="text-[11px] text-studio-muted mt-0.5" data-i18n="scriptHint">ব্র্যাকেটে ইমোশন ট্যাগ দিন যেমন [whispering]</p>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="openDictBtn" type="button" class="p-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300" title="Pronunciation Dictionary">
+            <i data-lucide="book-a" class="w-3.5 h-3.5"></i>
+          </button>
+          <button id="addLineBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-600/20 hover:bg-indigo-600/35 border border-indigo-500/40 text-indigo-300 text-xs font-medium">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span data-i18n="addLine">লাইন</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Quick Emotion & Pause Tag Bar -->
+      <div class="flex-none px-3 py-2 border-b border-studio-border bg-studio-bg/50 flex items-center gap-1 overflow-x-auto">
+        <span class="text-[10px] text-studio-muted flex-none mr-1" data-i18n="insertTag">ট্যাগ:</span>
+        <button type="button" data-insert-tag="[pause: 0.5s]" class="tag-pill tag-pill-pause hover:opacity-80 flex-none cursor-pointer">[pause: 0.5s]</button>
+        <button type="button" data-insert-tag="[excited]" class="tag-pill tag-pill-emo hover:opacity-80 flex-none cursor-pointer">[excited]</button>
+        <button type="button" data-insert-tag="[whispering]" class="tag-pill tag-pill-emo hover:opacity-80 flex-none cursor-pointer">[whispering]</button>
+        <button type="button" data-insert-tag="[angry]" class="tag-pill tag-pill-emo hover:opacity-80 flex-none cursor-pointer">[angry]</button>
+        <button type="button" data-insert-tag="[happy]" class="tag-pill tag-pill-emo hover:opacity-80 flex-none cursor-pointer">[happy]</button>
+        <button type="button" data-insert-tag="[sighs]" class="tag-pill hover:opacity-80 flex-none cursor-pointer">[sighs]</button>
+        <button type="button" data-insert-tag="[laughing]" class="tag-pill hover:opacity-80 flex-none cursor-pointer">[laughing]</button>
+        <button type="button" data-insert-tag="[emphasis]" class="tag-pill hover:opacity-80 flex-none cursor-pointer">[emphasis]</button>
+      </div>
+
+      <!-- Batch Queue Bar (Only shown in Batch Mode) -->
+      <div id="batchQueuePanel" class="hidden flex-none p-3 border-b border-indigo-500/30 bg-indigo-950/30">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <div class="text-xs font-semibold text-indigo-200 flex items-center gap-1.5">
+            <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+            <span data-i18n="batchQueueTitle">ব্যাচ প্রসেসিং কিউ</span>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="batchSelectAllBtn" type="button" class="text-[10px] px-1.5 py-0.5 rounded bg-studio-card border border-studio-border text-slate-300" data-i18n="selectAll">সবগুলো</button>
+            <button id="runBatchBtn" type="button" class="text-[11px] px-2.5 py-1 rounded bg-indigo-600 hover:bg-indigo-500 text-white font-semibold" data-i18n="runBatch">কিউ চালান</button>
+          </div>
+        </div>
+        <div class="w-full h-2 bg-studio-card rounded-full overflow-hidden">
+          <div id="batchProgressBar" class="h-full bg-gradient-to-r from-indigo-500 to-cyan-400 transition-all duration-200" style="width: 0%"></div>
+        </div>
+        <div id="batchStatusSummary" class="flex items-center justify-between text-[10px] text-slate-300 mt-1.5">
+          <span id="batchCountLabel">0 / 0 সম্পন্ন</span>
+          <button id="cancelBatchBtn" type="button" class="hidden text-rose-400 hover:underline" data-i18n="cancel">বাতিল</button>
+        </div>
+      </div>
+
+      <!-- Script Lines List -->
+      <div id="scriptLinesList" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+
+      <!-- Collapsible AI Direction Assistant Drawer -->
+      <div class="flex-none border-t border-studio-border bg-studio-card/70">
+        <button id="toggleAssistantBtn" type="button" class="w-full px-3 py-2 flex items-center justify-between text-xs font-semibold text-slate-200 hover:bg-studio-elevated/60 transition">
+          <span class="flex items-center gap-2">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span data-i18n="aiAssistantTitle">AI স্ক্রিপ্ট ও ডিরেকশন অ্যাসিস্ট্যান্ট</span>
+          </span>
+          <i id="assistantChevron" data-lucide="chevron-up" class="w-4 h-4 text-slate-400 transition-transform"></i>
+        </button>
+        <div id="assistantDrawer" class="hidden px-3 pb-3 pt-1 space-y-2 border-t border-studio-border/60">
+          <div class="flex gap-1.5 flex-wrap">
+            <button type="button" data-ai-action="autoDirect" class="text-[11px] px-2 py-1 rounded-md bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/30 text-cyan-200" data-i18n="autoTagBtn">অটো ইমোশন ট্যাগ</button>
+            <button type="button" data-ai-action="banglish" class="text-[11px] px-2 py-1 rounded-md bg-purple-500/15 hover:bg-purple-500/25 border border-purple-500/30 text-purple-200" data-i18n="romanConvertBtn">Banglish → বাংলা</button>
+            <button type="button" data-ai-action="expandNums" class="text-[11px] px-2 py-1 rounded-md bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-200" data-i18n="expandNumsBtn">সংখ্যা প্রসারণ</button>
+          </div>
+          <div class="flex gap-1.5">
+            <input id="assistantPromptInput" type="text" placeholder="যেমন: ২ডি অ্যানিমেশনের জন্য ড্রামাটিক ইন্ট্রো লেখো..."
+              class="flex-1 min-w-0 bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-xs text-slate-100 outline-none focus:border-cyan-400" />
+            <button id="assistantSendBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-xs font-semibold text-white">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <div id="assistantReplyBox" class="hidden text-[11px] leading-relaxed bg-studio-bg border border-studio-border rounded-lg p-2 text-slate-300 max-h-24 overflow-y-auto"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER PANEL: MULTI-TRACK TIMELINE STUDIO -->
+    <main id="panelTimeline" class="hidden lg:flex flex-col min-w-0 min-h-0 bg-studio-bg overflow-hidden">
+      <!-- Timeline Transport & Editing Toolbar -->
+      <div class="flex-none border-b border-studio-border bg-studio-panel px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+        <!-- Transport -->
+        <div class="flex items-center gap-1.5">
+          <button id="stopBtn" type="button" class="p-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300" title="Jump to Start">
+            <i data-lucide="skip-back" class="w-4 h-4"></i>
+          </button>
+          <button id="playPauseBtn" type="button" class="w-9 h-9 rounded-full bg-indigo-600 hover:bg-indigo-500 text-white flex items-center justify-center shadow-lg shadow-indigo-600/30 transition" title="Play/Pause (Space)">
+            <i id="playIcon" data-lucide="play" class="w-4 h-4 ml-0.5"></i>
+          </button>
+          <button id="loopBtn" type="button" class="p-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-400" title="Loop">
+            <i data-lucide="repeat" class="w-4 h-4"></i>
+          </button>
+          <div class="font-mono text-xs bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-cyan-300 ml-1">
+            <span id="timecodeCurrent">00:00.0</span>
+            <span class="text-slate-500"> / </span>
+            <span id="timecodeTotal" class="text-slate-400">00:18.0</span>
+          </div>
+        </div>
+
+        <!-- Editing Tools -->
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="splitClipBtn" type="button" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-[11px] text-slate-200" title="Split Clip (S)">
+            <i data-lucide="scissors" class="w-3.5 h-3.5 text-amber-400"></i>
+            <span data-i18n="splitBtn">স্প্লিট</span>
+          </button>
+          <button id="deleteClipBtn" type="button" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-[11px] text-slate-200" title="Delete Selected Clip">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span data-i18n="deleteBtn">মুছুন</span>
+          </button>
+          <button id="noiseABBtn" type="button" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-[11px] font-medium text-emerald-300">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+            <span id="noiseABLabel">Clean: B</span>
+          </button>
+          <button id="snapToggleBtn" type="button" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-indigo-500/20 border border-indigo-500/40 text-[11px] text-indigo-200" title="Snap to Grid">
+            <i data-lucide="magnet" class="w-3.5 h-3.5"></i>
+          </button>
+          <div class="flex items-center gap-1 pl-1 border-l border-studio-border">
+            <i data-lucide="zoom-in" class="w-3.5 h-3.5 text-slate-400"></i>
+            <input id="zoomSlider" type="range" min="40" max="150" value="72" class="studio-slider w-16 sm:w-20" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Selected Clip Mini Trim & Fade Strip -->
+      <div id="selectedClipBar" class="flex-none border-b border-studio-border bg-studio-card/50 px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+        <div class="flex items-center gap-2 min-w-0">
+          <span class="px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 font-medium flex-none" data-i18n="selectedClip">নির্বাচিত ক্লিপ</span>
+          <span id="selectedClipTitle" class="text-slate-200 font-medium truncate">কোনো ক্লিপ নির্বাচন করা হয়নি</span>
+        </div>
+        <div id="clipTrimControls" class="flex items-center gap-3 flex-wrap">
+          <label class="flex items-center gap-1 text-slate-400">
+            <span data-i18n="clipVol">ভলিউম</span>
+            <input id="clipGainSlider" type="range" min="0" max="150" value="100" class="studio-slider w-16" />
+            <span id="clipGainVal" class="font-mono text-slate-200 w-8 text-right">100%</span>
+          </label>
+          <label class="flex items-center gap-1 text-slate-400">
+            <span data-i18n="trimEnd">ট্রিম</span>
+            <input id="clipDurationSlider" type="range" min="0.6" max="10" step="0.1" value="3.5" class="studio-slider w-16" />
+            <span id="clipDurVal" class="font-mono text-slate-200 w-8 text-right">3.5s</span>
+          </label>
+          <label class="flex items-center gap-1 text-slate-400">
+            <span>Fade</span>
+            <input id="clipFadeSlider" type="range" min="0" max="1.2" step="0.05" value="0.08" class="studio-slider w-14" />
+            <span id="clipFadeVal" class="font-mono text-slate-200 w-8 text-right">0.08s</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Overlapping Multi-Track Timeline Area -->
+      <div class="flex-1 min-h-0 flex overflow-hidden">
+        <!-- Fixed Track Headers Column -->
+        <div class="w-40 sm:w-48 flex-none border-r border-studio-border bg-studio-panel flex flex-col">
+          <div class="h-9 flex-none border-b border-studio-border px-2.5 flex items-center justify-between">
+            <span class="text-[10px] font-semibold uppercase tracking-wider text-studio-muted" data-i18n="tracksTitle">ট্র্যাকসমূহ</span>
+            <button id="addTrackBtn" type="button" class="text-[10px] px-1.5 py-0.5 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-cyan-300 flex items-center gap-0.5">
+              <i data-lucide="plus" class="w-3 h-3"></i>
+              <span data-i18n="addTrack">নতুন</span>
+            </button>
+          </div>
+          <div id="trackHeadersList" class="flex-1 overflow-y-auto divide-y divide-studio-border/60"></div>
+        </div>
+
+        <!-- Scrollable Ruler & Waveform Lanes -->
+        <div id="timelineScrollArea" class="flex-1 overflow-auto relative bg-[#080B10]">
+          <div id="timelineCanvasInner" class="relative min-h-full" style="width: 1440px;">
+            <!-- Timecode Ruler + Scene Markers -->
+            <div id="timelineRuler" class="h-9 border-b border-studio-border bg-studio-panel/90 sticky top-0 z-30 cursor-pointer relative"></div>
+            <!-- Tracks Lanes Container -->
+            <div id="trackLanesList" class="relative divide-y divide-studio-border/50"></div>
+            <!-- Playhead Line -->
+            <div id="playheadLine" class="playhead-line" style="left: 0px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom Quick Status Bar: Upload / Record / Shortcuts -->
+      <div class="flex-none border-t border-studio-border bg-studio-panel px-3 py-1.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-studio-muted">
+        <div class="flex items-center gap-2">
+          <label class="flex items-center gap-1 px-2 py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-200 cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span data-i18n="importAudio">অডিও আপলোড</span>
+            <input id="importAudioInput" type="file" accept="audio/*" class="hidden" />
+          </label>
+          <button id="openCloneFromBarBtn" type="button" class="flex items-center gap-1 px-2 py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-200">
+            <i data-lucide="mic" class="w-3.5 h-3.5 text-rose-400"></i>
+            <span data-i18n="recordVoice">রেকর্ড / ক্লোন</span>
+          </button>
+        </div>
+        <div class="hidden sm:flex items-center gap-2 font-mono text-[10px]">
+          <span><kbd class="px-1 py-0.5 rounded bg-studio-card border border-studio-border text-slate-300">Space</kbd> Play</span>
+          <span><kbd class="px-1 py-0.5 rounded bg-studio-card border border-studio-border text-slate-300">S</kbd> Split</span>
+          <span><kbd class="px-1 py-0.5 rounded bg-studio-card border border-studio-border text-slate-300">Ctrl+Z</kbd> Undo</span>
+          <span><kbd class="px-1 py-0.5 rounded bg-studio-card border border-studio-border text-slate-300">Ctrl+E</kbd> Export</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- RIGHT PANEL: VOICE, CLONING, ENHANCEMENT & INSPECTOR -->
+    <aside id="panelInspector" class="hidden lg:flex flex-col min-h-0 border-l border-studio-border bg-studio-panel overflow-y-auto p-3 space-y-4">
+
+      <!-- Voice Picker & Clone Button -->
+      <section class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300" data-i18n="voiceSection">ভয়েস ও ক্লোনিং</h3>
+          <button id="openCloneModalBtn" type="button" class="text-[11px] font-medium px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 flex items-center gap-1">
+            <i data-lucide="mic-2" class="w-3 h-3"></i>
+            <span data-i18n="cloneNewVoice">ক্লোন করুন</span>
+          </button>
+        </div>
+        <select id="voicePickerSelect" class="w-full bg-studio-card border border-studio-border rounded-lg px-2.5 py-2 text-xs text-slate-100 outline-none focus:border-studio-accent"></select>
+        <div class="flex items-center gap-1.5 text-[10px] text-studio-muted">
+          <span id="voiceMetaBadge" class="px-1.5 py-0.5 rounded bg-studio-card border border-studio-border text-slate-300">Preset</span>
+          <span id="browserTtsCountText"></span>
+        </div>
+      </section>
+
+      <!-- Emotion / Style Presets -->
+      <section class="space-y-2 border-t border-studio-border pt-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300" data-i18n="emotionPresets">ইমোশন ও স্টাইল</h3>
+        </div>
+        <div id="emotionPillsWrap" class="flex flex-wrap gap-1.5"></div>
+      </section>
+
+      <!-- Fine-Grained Delivery Sliders -->
+      <section class="space-y-3 border-t border-studio-border pt-3">
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300" data-i18n="deliveryControls">ভয়েস ডেলিভারি</h3>
+
+        <!-- Speed -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1 text-slate-300">
+              <span data-i18n="speedLabel">গতি (Speed)</span>
+              <span class="info-tip-wrap" tabindex="0">
+                <i data-lucide="info" class="w-3 h-3 text-slate-500 hover:text-cyan-400 cursor-pointer"></i>
+                <span class="info-tip-box" data-i18n="tipSpeed">কথার গতি নিয়ন্ত্রণ করে (০.৫x – ২.০x)। ২ডি অ্যানিমেশনের জন্য সাধারণত ০.৯৫x – ১.১০x সবচেয়ে স্বাভাবিক শোনায়।</span>
+              </span>
+            </span>
+            <span id="speedVal" class="font-mono text-cyan-300 text-[11px]">1.00x</span>
+          </div>
+          <input id="speedSlider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" class="studio-slider w-full" />
+        </div>
+
+        <!-- Pitch Shift (Real-Time) -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1 text-slate-300">
+              <span data-i18n="pitchLabel">পিচ শিফট (Pitch)</span>
+              <span class="info-tip-wrap" tabindex="0">
+                <i data-lucide="info" class="w-3 h-3 text-slate-500 hover:text-cyan-400 cursor-pointer"></i>
+                <span class="info-tip-box" data-i18n="tipPitch">ভয়েস রিজেনারেট না করেই রিয়েল-টাইমে কণ্ঠ চিকন (+সেমিটোন) বা ভারী (-সেমিটোন) করে।</span>
+              </span>
+            </span>
+            <span id="pitchVal" class="font-mono text-cyan-300 text-[11px]">0 st</span>
+          </div>
+          <input id="pitchSlider" type="range" min="-12" max="12" step="1" value="0" class="studio-slider w-full" />
+        </div>
+
+        <!-- Formant / Tone Character Presets -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1 text-slate-300">
+              <span data-i18n="formantLabel">ফরম্যান্ট / টোন</span>
+              <span class="info-tip-wrap" tabindex="0">
+                <i data-lucide="info" class="w-3 h-3 text-slate-500 hover:text-cyan-400 cursor-pointer"></i>
+                <span class="info-tip-box" data-i18n="tipFormant">কণ্ঠের বয়স ও গড়ন পরিবর্তন করে (শিশু, প্রাপ্তবয়স্ক, চিকন, ভারী বা ভিলেন)।</span>
+              </span>
+            </span>
+            <span id="formantVal" class="font-mono text-cyan-300 text-[11px]">0</span>
+          </div>
+          <input id="formantSlider" type="range" min="-100" max="100" step="5" value="0" class="studio-slider w-full" />
+          <div class="grid grid-cols-3 gap-1">
+            <button type="button" data-formant-preset="default" class="text-[10px] py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300">Default</button>
+            <button type="button" data-formant-preset="child" class="text-[10px] py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300">Child</button>
+            <button type="button" data-formant-preset="thinner" class="text-[10px] py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300">Thinner</button>
+            <button type="button" data-formant-preset="thicker" class="text-[10px] py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300">Thicker</button>
+            <button type="button" data-formant-preset="adult" class="text-[10px] py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300">Adult</button>
+            <button type="button" data-formant-preset="villain" class="text-[10px] py-1 rounded bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300">Villain</button>
+          </div>
+        </div>
+
+        <!-- Stability -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1 text-slate-300">
+              <span data-i18n="stabilityLabel">স্ট্যাবিলিটি</span>
+              <span class="info-tip-wrap" tabindex="0">
+                <i data-lucide="info" class="w-3 h-3 text-slate-500 hover:text-cyan-400 cursor-pointer"></i>
+                <span class="info-tip-box" data-i18n="tipStability">কম রাখলে বেশি এক্সপ্রেসিভ ও আবেগঘন হয়; বেশি রাখলে স্থির ও ধারাবাহিক থাকে। প্রস্তাবিত: ৫০%–৭০%।</span>
+              </span>
+            </span>
+            <span id="stabilityVal" class="font-mono text-cyan-300 text-[11px]">60%</span>
+          </div>
+          <input id="stabilitySlider" type="range" min="0" max="100" value="60" class="studio-slider w-full" />
+        </div>
+
+        <!-- Style Exaggeration -->
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1 text-slate-300">
+              <span data-i18n="styleExagLabel">স্টাইল এক্সাজারেশন</span>
+              <span class="info-tip-wrap" tabindex="0">
+                <i data-lucide="info" class="w-3 h-3 text-slate-500 hover:text-cyan-400 cursor-pointer"></i>
+                <span class="info-tip-box" data-i18n="tipStyle">ইমোশন ও নাটকীয়তা কতটা জোরালো হবে। অ্যানিমেশন সংলাপের জন্য ৩০%–৫৫% ভালো কাজ করে।</span>
+              </span>
+            </span>
+            <span id="styleExagVal" class="font-mono text-cyan-300 text-[11px]">35%</span>
+          </div>
+          <input id="styleExagSlider" type="range" min="0" max="100" value="35" class="studio-slider w-full" />
+        </div>
+      </section>
+
+      <!-- Noise Cancellation & Audio Enhancement -->
+      <section class="space-y-2.5 border-t border-studio-border pt-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300" data-i18n="noiseSection">নয়েজ ক্যান্সেলেশন ও এনহ্যান্স</h3>
+          <label class="inline-flex items-center cursor-pointer">
+            <input id="noiseEnableToggle" type="checkbox" checked class="sr-only peer" />
+            <div class="w-9 h-5 bg-studio-card rounded-full peer peer-checked:bg-emerald-500 relative transition-colors after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-transform peer-checked:after:translate-x-4"></div>
+          </label>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="flex items-center gap-1 text-slate-300">
+              <span data-i18n="noiseStrengthLabel">নয়েজ সাপ্রেশন</span>
+              <span class="info-tip-wrap" tabindex="0">
+                <i data-lucide="info" class="w-3 h-3 text-slate-500 hover:text-cyan-400 cursor-pointer"></i>
+                <span class="info-tip-box" data-i18n="tipNoise">ফ্যান, এসি ও রুমের হিস সাউন্ড কমায় (০%–১০০%)। রোবটিক শোনা এড়াতে ৪৫%–৭৫% রাখুন।</span>
+              </span>
+            </span>
+            <span id="noiseStrengthVal" class="font-mono text-emerald-300 text-[11px]">60%</span>
+          </div>
+          <input id="noiseStrengthSlider" type="range" min="0" max="100" value="60" class="studio-slider w-full" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="flex items-center gap-1.5 text-[11px] text-slate-300 bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 cursor-pointer">
+            <input id="deReverbToggle" type="checkbox" class="accent-indigo-500" />
+            <span data-i18n="deReverb">ডি-রিভার্ব</span>
+          </label>
+          <select id="loudnessSelect" class="bg-studio-card border border-studio-border rounded-lg px-2 py-1.5 text-[11px] text-slate-200 outline-none">
+            <option value="-14">YouTube -14 LUFS</option>
+            <option value="-16">Podcast -16 LUFS</option>
+            <option value="-23">Broadcast -23 LUFS</option>
+          </select>
+        </div>
+
+        <!-- Master Volume -->
+        <div class="space-y-1 pt-1">
+          <div class="flex items-center justify-between text-xs">
+            <span class="text-slate-300" data-i18n="masterVolLabel">মাস্টার ভলিউম</span>
+            <span id="masterVolVal" class="font-mono text-cyan-300 text-[11px]">90%</span>
+          </div>
+          <input id="masterVolSlider" type="range" min="0" max="150" value="90" class="studio-slider w-full" />
+        </div>
+      </section>
+
+      <!-- Quick Pronunciation Preview -->
+      <section class="border-t border-studio-border pt-3 space-y-1.5">
+        <div class="flex items-center justify-between text-xs">
+          <span class="font-semibold text-slate-300" data-i18n="normPreviewTitle">স্বাভাবিককৃত টেক্সট প্রিভিউ</span>
+          <button id="openDictBtn2" type="button" class="text-[10px] text-cyan-400 hover:underline" data-i18n="editDict">ডিকশনারি</button>
+        </div>
+        <div id="normalizedTextPreview" class="text-[11px] leading-relaxed p-2 rounded-lg bg-studio-bg border border-studio-border text-slate-300 min-h-[44px]"></div>
+      </section>
+    </aside>
+  </div>
+
+  <!-- MODAL 1: SETTINGS (DYNAMIC HUGGING FACE BACKEND URL) -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-lg rounded-2xl bg-studio-panel border border-studio-border shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <i data-lucide="server" class="w-4 h-4 text-cyan-400"></i>
+          <h3 class="text-sm font-semibold text-white" data-i18n="settingsTitle">সেটিংস ও ব্যাকএন্ড কনফিগারেশন</h3>
+        </div>
+        <button type="button" data-close-modal="settingsModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="space-y-1.5">
+          <label class="font-semibold text-slate-200 block" data-i18n="hfUrlLabel">কাস্টম Hugging Face ব্যাকএন্ড API URL</label>
+          <p class="text-[11px] text-studio-muted" data-i18n="hfUrlDesc">আপনার Hugging Face Space অথবা FastAPI/Gradio এন্ডপয়েন্ট দিন। এটি লোকালস্টোরেজে (hf_backend_url) সংরক্ষিত থাকবে এবং কখনো কোডে হার্ডকোড করা হয়নি।</p>
+          <input id="hfUrlInput" type="url" placeholder="https://yourname-voiceover-api.hf.space"
+            class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-2 text-xs text-slate-100 font-mono outline-none focus:border-cyan-400" />
+          <div id="hfTestStatus" class="text-[11px] min-h-[18px]"></div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="saveHfUrlBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold" data-i18n="saveBtn">সেভ করুন</button>
+          <button id="testHfUrlBtn" type="button" class="px-3.5 py-2 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-cyan-300 font-medium" data-i18n="testConnBtn">কানেকশন টেস্ট</button>
+          <button id="resetHfUrlBtn" type="button" class="px-3.5 py-2 rounded-lg bg-studio-card hover:bg-rose-950/50 border border-studio-border text-rose-300 font-medium" data-i18n="clearBtn">মুছে ফেলুন</button>
+        </div>
+
+        <div class="border-t border-studio-border pt-3 space-y-2">
+          <div class="font-semibold text-slate-300" data-i18n="byokTitle">ঐচ্ছিক BYOK (শুধুমাত্র লোকাল ব্রাউজারে)</div>
+          <div class="grid sm:grid-cols-2 gap-2">
+            <input id="byokElevenKey" type="password" placeholder="ElevenLabs API Key (Optional)"
+              class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-mono outline-none focus:border-indigo-400" />
+            <input id="byokGeminiKey" type="password" placeholder="AI Script Key (Optional)"
+              class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-mono outline-none focus:border-indigo-400" />
+          </div>
+          <p class="text-[10px] text-studio-muted leading-relaxed" data-i18n="browserLimitNote">ব্রাউজার সীমাবদ্ধতা নোট: কানেক্ট করা ব্যাকএন্ড না থাকলে বিল্ট-ইন ব্রাউজার স্পিচ ও Web Audio ইঞ্জিন দিয়ে অডিও প্রিভিউ, মিক্সিং, নয়েজ রিডাকশন A/B, পিচ/ফরম্যান্ট পরিবর্তন ও WAV এক্সপোর্ট চালু থাকবে।</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: AI VOICE CLONING (RECORDER + QUALITY ANALYZER + CONSENT) -->
+  <div id="cloneModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-studio-panel border border-studio-border shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+      <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between flex-none">
+        <div class="flex items-center gap-2">
+          <i data-lucide="mic-2" class="w-4 h-4 text-rose-400"></i>
+          <h3 class="text-sm font-semibold text-white" data-i18n="cloneModalTitle">AI ভয়েস ক্লোনিং ও লাইব্রেরি</h3>
+        </div>
+        <button type="button" data-close-modal="cloneModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4 text-xs">
+        <!-- Guided Reading Prompt -->
+        <div class="p-3 rounded-xl bg-studio-bg border border-studio-border space-y-1.5">
+          <div class="flex items-center justify-between">
+            <span class="font-semibold text-cyan-300" data-i18n="guidedPromptTitle">গাইডেড রিডিং প্রম্পট (১৫–৬০ সেকেন্ড)</span>
+            <select id="clonePromptLang" class="bg-studio-card border border-studio-border rounded px-2 py-0.5 text-[11px] text-slate-200">
+              <option value="bn">বাংলা</option>
+              <option value="hi">हिन्दी</option>
+              <option value="en">English</option>
+            </select>
+          </div>
+          <p id="guidedReadingText" class="text-slate-200 leading-relaxed text-[12px]"></p>
+        </div>
+
+        <!-- Recorder & Upload -->
+        <div class="grid sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-studio-card border border-studio-border space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="font-semibold text-slate-200" data-i18n="inAppRecorder">ইন-অ্যাপ রেকর্ডার</span>
+              <span id="recTimer" class="font-mono text-rose-400">00:00</span>
+            </div>
+            <div class="h-3 w-full bg-studio-bg rounded-full overflow-hidden border border-studio-border">
+              <div id="recMeterBar" class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-75" style="width: 0%"></div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="startRecBtn" type="button" class="flex-1 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-semibold flex items-center justify-center gap-1.5">
+                <i data-lucide="circle" class="w-3 h-3 fill-current"></i>
+                <span data-i18n="startRec">রেকর্ড শুরু</span>
+              </button>
+              <button id="stopRecBtn" type="button" disabled class="flex-1 py-2 rounded-lg bg-studio-elevated disabled:opacity-40 text-slate-200 font-semibold" data-i18n="stopRec">থামান</button>
+            </div>
+            <div id="clippingAlert" class="hidden text-[10px] text-rose-400 font-medium">⚠ Clipping detected! Move slightly back from mic.</div>
+          </div>
+
+          <div class="p-3 rounded-xl bg-studio-card border border-studio-border flex flex-col justify-between space-y-2">
+            <div>
+              <div class="font-semibold text-slate-200 mb-1" data-i18n="uploadSample">স্যাম্পল আপলোড (WAV/MP3/M4A)</div>
+              <p class="text-[11px] text-studio-muted" data-i18n="uploadSampleDesc">Instant Cloning: ১৫–৬০ সেকেন্ড। Pro Cloning: ৫–৩০ মিনিট।</p>
+            </div>
+            <label class="py-2.5 px-3 rounded-lg border border-dashed border-cyan-500/50 bg-cyan-500/5 hover:bg-cyan-500/10 text-center cursor-pointer text-cyan-300 font-medium">
+              <span data-i18n="chooseAudioFile">অডিও ফাইল বেছে নিন</span>
+              <input id="cloneFileInput" type="file" accept="audio/*" class="hidden" />
+            </label>
+            <div id="cloneFileName" class="text-[10px] text-slate-400 truncate"></div>
+          </div>
+        </div>
+
+        <!-- Sample Quality Analyzer -->
+        <div class="p-3 rounded-xl bg-studio-bg border border-studio-border">
+          <div class="font-semibold text-slate-200 mb-2 flex items-center gap-1.5">
+            <i data-lucide="activity" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span data-i18n="qualityAnalyzer">স্যাম্পল কোয়ালিটি অ্যানালাইজার</span>
+          </div>
+          <div id="qualityMetricsGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+            <div class="p-2 rounded bg-studio-card border border-studio-border"><span class="text-studio-muted block text-[10px]">Duration</span><span id="qaDur" class="font-mono text-slate-200">—</span></div>
+            <div class="p-2 rounded bg-studio-card border border-studio-border"><span class="text-studio-muted block text-[10px]">Sample Rate</span><span id="qaRate" class="font-mono text-slate-200">—</span></div>
+            <div class="p-2 rounded bg-studio-card border border-studio-border"><span class="text-studio-muted block text-[10px]">Clipping</span><span id="qaClip" class="font-mono text-slate-200">—</span></div>
+            <div class="p-2 rounded bg-studio-card border border-studio-border"><span class="text-studio-muted block text-[10px]">Silence Gap</span><span id="qaSilence" class="font-mono text-slate-200">—</span></div>
+          </div>
+        </div>
+
+        <!-- Voice Details + Consent -->
+        <div class="grid sm:grid-cols-3 gap-2">
+          <input id="cloneVoiceName" type="text" placeholder="ভয়েসের নাম (যেমন: আরিফ ভয়েস)" class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-2 text-xs text-slate-100 outline-none focus:border-indigo-400" />
+          <select id="cloneVoiceTone" class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-2 text-xs text-slate-100">
+            <option value="Storytelling">Storytelling</option>
+            <option value="Energetic">Energetic</option>
+            <option value="Calm">Calm</option>
+            <option value="Dramatic">Dramatic</option>
+          </select>
+          <select id="cloneVoiceAge" class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-2 text-xs text-slate-100">
+            <option value="Young">Young / Hero</option>
+            <option value="Child">Child / Kid</option>
+            <option value="Adult">Adult / Narrator</option>
+            <option value="Elder">Elder / Villain</option>
+          </select>
+        </div>
+
+        <!-- Mandatory Consent & Safety Verification -->
+        <div class="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2">
+          <label class="flex items-start gap-2 cursor-pointer">
+            <input id="consentCheckbox" type="checkbox" class="mt-0.5 accent-amber-500" />
+            <span class="text-[11px] text-amber-100" data-i18n="consentText">আমি নিশ্চিত করছি যে এই কণ্ঠটি আমার নিজের অথবা ক্লোন করার জন্য কণ্ঠস্বরের মালিকের স্পষ্ট অনুমতি আমার কাছে রয়েছে।</span>
+          </label>
+          <input id="consentPhraseInput" type="text" placeholder="ভেরিফিকেশন বাক্য লিখুন: আমি অনুমতি দিচ্ছি"
+            class="w-full bg-studio-bg border border-amber-500/30 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-100 outline-none" />
+        </div>
+
+        <div class="flex items-center justify-end gap-2">
+          <button id="createCloneBtn" type="button" disabled class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 disabled:opacity-40 text-white font-semibold" data-i18n="createCloneBtn">ভয়েস লাইব্রেরিতে যুক্ত করুন</button>
+        </div>
+
+        <!-- Existing Cloned Voices -->
+        <div class="border-t border-studio-border pt-3">
+          <h4 class="font-semibold text-slate-300 mb-2" data-i18n="clonedLibrary">সংরক্ষিত ভয়েস লাইব্রেরি</h4>
+          <div id="clonedVoiceList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: PRONUNCIATION DICTIONARY -->
+  <div id="dictModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-studio-panel border border-studio-border shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white" data-i18n="dictTitle">উচ্চারণ ডিকশনারি (Pronunciation)</h3>
+        <button type="button" data-close-modal="dictModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <div class="flex gap-2">
+          <input id="dictWordInput" type="text" placeholder="শব্দ (যেমন: AI)" class="flex-1 bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-slate-100 outline-none" />
+          <input id="dictReplaceInput" type="text" placeholder="উচ্চারণ (এ-আই)" class="flex-1 bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-slate-100 outline-none" />
+          <button id="addDictEntryBtn" type="button" class="px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold">+</button>
+        </div>
+        <div id="dictEntriesList" class="space-y-1.5 max-h-56 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: EXPORT (REAL WAV + STEMS + SRT/VTT CAPTIONS) -->
+  <div id="exportModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl bg-studio-panel border border-studio-border shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-studio-border flex items-center justify-between">
+        <h3 class="text-sm font-semibold text-white" data-i18n="exportTitle">অডিও ও ক্যাপশন এক্সপোর্ট</h3>
+        <button type="button" data-close-modal="exportModal" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+      <div class="p-5 space-y-4 text-xs">
+        <div class="space-y-2">
+          <label class="font-semibold text-slate-300 block" data-i18n="exportFormat">ফরম্যাট ও কোয়ালিটি</label>
+          <select id="exportFormatSelect" class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-2 text-slate-100">
+            <option value="wav-48">WAV (16-bit, 48 kHz — 2D Animation Master)</option>
+            <option value="wav-44">WAV (16-bit, 44.1 kHz — Standard)</option>
+          </select>
+        </div>
+        <label class="flex items-center gap-2 text-slate-300 cursor-pointer">
+          <input id="exportStripTagsCheck" type="checkbox" checked class="accent-indigo-500" />
+          <span data-i18n="stripTagsOpt">ক্যাপশন থেকে [emotion] ট্যাগ বাদ দিন</span>
+        </label>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="doExportWavBtn" type="button" class="py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="file-audio" class="w-4 h-4"></i>
+            <span>WAV ডাউনলোড</span>
+          </button>
+          <button id="doExportSrtBtn" type="button" class="py-2.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-cyan-300 font-semibold flex items-center justify-center gap-1.5">
+            <i data-lucide="subtitles" class="w-4 h-4"></i>
+            <span>SRT ক্যাপশন</span>
+          </button>
+        </div>
+        <div class="pt-2 border-t border-studio-border">
+          <button id="doExportJsonBtn" type="button" class="w-full py-2 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-slate-300 font-medium flex items-center justify-center gap-1.5">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>
+            <span data-i18n="exportProjectJson">প্রজেক্ট JSON ব্যাকআপ ডাউনলোড</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    /**********************************************************************
+     * 1. I18N DICTIONARIES (UI Language Decoupled from TTS Script Language)
+     **********************************************************************/
+    const I18N = {
+      bn: {
+        savedLocal: 'ব্রাউজারে সংরক্ষিত',
+        normalMode: 'নরমাল',
+        batchMode: 'ব্যাচ',
+        settings: 'সেটিংস',
+        exportBtn: 'এক্সপোর্ট',
+        openSettings: 'সেটিংস খুলুন',
+        backendBannerMsg: 'কাস্টম Hugging Face ব্যাকএন্ড URL সেট করা নেই। ব্রাউজার প্রিভিউ মোডে অডিও চলছে—AI ক্লোনিংয়ের জন্য সেটিংসে URL দিন।',
+        tabScript: 'স্ক্রিপ্ট',
+        tabTimeline: 'টাইমলাইন',
+        tabInspector: 'ভয়েস ও অডিও',
+        scriptEditorTitle: 'স্ক্রিপ্ট ও ডায়ালগ এডিটর',
+        scriptHint: 'ব্র্যাকেটে ইমোশন ট্যাগ দিন যেমন [whispering]',
+        addLine: 'লাইন',
+        insertTag: 'ট্যাগ:',
+        batchQueueTitle: 'ব্যাচ প্রসেসিং কিউ',
+        selectAll: 'সবগুলো',
+        runBatch: 'কিউ চালান',
+        cancel: 'বাতিল',
+        aiAssistantTitle: 'AI স্ক্রিপ্ট ও ডিরেকশন অ্যাসিস্ট্যান্ট',
+        autoTagBtn: 'অটো ইমোশন ট্যাগ',
+        romanConvertBtn: 'Banglish → বাংলা',
+        expandNumsBtn: 'সংখ্যা প্রসারণ',
+        splitBtn: 'স্প্লিট',
+        deleteBtn: 'মুছুন',
+        selectedClip: 'নির্বাচিত ক্লিপ',
+        clipVol: 'ভলিউম',
+        trimEnd: 'ট্রিম',
+        tracksTitle: 'ট্র্যাকসমূহ',
+        addTrack: 'নতুন',
+        importAudio: 'অডিও আপলোড',
+        recordVoice: 'রেকর্ড / ক্লোন',
+        voiceSection: 'ভয়েস ও ক্লোনিং',
+        cloneNewVoice: 'ক্লোন করুন',
+        emotionPresets: 'ইমোশন ও স্টাইল',
+        deliveryControls: 'ভয়েস ডেলিভারি',
+        speedLabel: 'গতি (Speed)',
+        pitchLabel: 'পিচ শিফট (Pitch)',
+        formantLabel: 'ফরম্যান্ট / টোন',
+        stabilityLabel: 'স্ট্যাবিলিটি',
+        styleExagLabel: 'স্টাইল এক্সাজারেশন',
+        tipSpeed: 'কথার গতি নিয়ন্ত্রণ করে (০.৫x – ২.০x)। ২ডি অ্যানিমেশনের জন্য সাধারণত ০.৯৫x – ১.১০x সবচেয়ে স্বাভাবিক শোনায়।',
+        tipPitch: 'ভয়েস রিজেনারেট না করেই রিয়েল-টাইমে কণ্ঠ চিকন (+সেমিটোন) বা ভারী (-সেমিটোন) করে।',
+        tipFormant: 'কণ্ঠের বয়স ও গড়ন পরিবর্তন করে (শিশু, প্রাপ্তবয়স্ক, চিকন, ভারী বা ভিলেন)।',
+        tipStability: 'কম রাখলে বেশি এক্সপ্রেসিভ ও আবেগঘন হয়; বেশি রাখলে স্থির ও ধারাবাহিক থাকে। প্রস্তাবিত: ৫০%–৭০%।',
+        tipStyle: 'ইমোশন ও নাটকীয়তা কতটা জোরালো হবে। অ্যানিমেশন সংলাপের জন্য ৩০%–৫৫% ভালো কাজ করে।',
+        noiseSection: 'নয়েজ ক্যান্সেলেশন ও এনহ্যান্স',
+        noiseStrengthLabel: 'নয়েজ সাপ্রেশন',
+        tipNoise: 'ফ্যান, এসি ও রুমের হিস সাউন্ড কমায় (০%–১০০%)। রোবটিক শোনা এড়াতে ৪৫%–৭৫% রাখুন।',
+        deReverb: 'ডি-রিভার্ব',
+        masterVolLabel: 'মাস্টার ভলিউম',
+        normPreviewTitle: 'স্বাভাবিককৃত টেক্সট প্রিভিউ',
+        editDict: 'ডিকশনারি',
+        settingsTitle: 'সেটিংস ও ব্যাকএন্ড কনফিগারেশন',
+        hfUrlLabel: 'কাস্টম Hugging Face ব্যাকএন্ড API URL',
+        hfUrlDesc: 'আপনার Hugging Face Space অথবা FastAPI/Gradio এন্ডপয়েন্ট দিন। এটি localStorage (hf_backend_url)-এ সংরক্ষিত থাকবে এবং কখনো কোডে হার্ডকোড করা হয়নি।',
+        saveBtn: 'সেভ করুন',
+        testConnBtn: 'কানেকশন টেস্ট',
+        clearBtn: 'মুছে ফেলুন',
+        byokTitle: 'ঐচ্ছিক BYOK (শুধুমাত্র লোকাল ব্রাউজারে)',
+        browserLimitNote: 'ব্রাউজার সীমাবদ্ধতা নোট: কানেক্ট করা ব্যাকএন্ড না থাকলে বিল্ট-ইন ব্রাউজার স্পিচ ও Web Audio ইঞ্জিন দিয়ে অডিও প্রিভিউ, মিক্সিং, নয়েজ রিডাকশন A/B, পিচ/ফরম্যান্ট পরিবর্তন ও WAV এক্সপোর্ট চালু থাকবে।',
+        cloneModalTitle: 'AI ভয়েস ক্লোনিং ও লাইব্রেরি',
+        guidedPromptTitle: 'গাইডেড রিডিং প্রম্পট (১৫–৬০ সেকেন্ড)',
+        inAppRecorder: 'ইন-অ্যাপ রেকর্ডার',
+        startRec: 'রেকর্ড শুরু',
+        stopRec: 'থামান',
+        uploadSample: 'স্যাম্পল আপলোড (WAV/MP3/M4A)',
+        uploadSampleDesc: 'Instant Cloning: ১৫–৬০ সেকেন্ড। Pro Cloning: ৫–৩০ মিনিট।',
+        chooseAudioFile: 'অডিও ফাইল বেছে নিন',
+        qualityAnalyzer: 'স্যাম্পল কোয়ালিটি অ্যানালাইজার',
+        consentText: 'আমি নিশ্চিত করছি যে এই কণ্ঠটি আমার নিজের অথবা ক্লোন করার জন্য কণ্ঠস্বরের মালিকের স্পষ্ট অনুমতি আমার কাছে রয়েছে।',
+        createCloneBtn: 'ভয়েস লাইব্রেরিতে যুক্ত করুন',
+        clonedLibrary: 'সংরক্ষিত ভয়েস লাইব্রেরি',
+        dictTitle: 'উচ্চারণ ডিকশনারি (Pronunciation)',
+        exportTitle: 'অডিও ও ক্যাপশন এক্সপোর্ট',
+        exportFormat: 'ফরম্যাট ও কোয়ালিটি',
+        stripTagsOpt: 'ক্যাপশন থেকে [emotion] ট্যাগ বাদ দিন',
+        exportProjectJson: 'প্রজেক্ট JSON ব্যাকআপ ডাউনলোড'
+      },
+      en: {
+        savedLocal: 'Saved locally',
+        normalMode: 'Normal',
+        batchMode: 'Batch',
+        settings: 'Settings',
+        exportBtn: 'Export',
+        openSettings: 'Open Settings',
+        backendBannerMsg: 'No custom Hugging Face backend URL configured. Using browser preview audio—add your URL in Settings for full AI cloning.',
+        tabScript: 'Script',
+        tabTimeline: 'Timeline',
+        tabInspector: 'Voice & Audio',
+        scriptEditorTitle: 'Script & Dialogue Editor',
+        scriptHint: 'Use bracketed emotion tags like [whispering]',
+        addLine: 'Line',
+        insertTag: 'Tag:',
+        batchQueueTitle: 'Batch Processing Queue',
+        selectAll: 'Select All',
+        runBatch: 'Run Queue',
+        cancel: 'Cancel',
+        aiAssistantTitle: 'AI Script & Direction Assistant',
+        autoTagBtn: 'Auto Emotion Tags',
+        romanConvertBtn: 'Banglish → বাংলা',
+        expandNumsBtn: 'Expand Numbers',
+        splitBtn: 'Split',
+        deleteBtn: 'Delete',
+        selectedClip: 'Selected Clip',
+        clipVol: 'Volume',
+        trimEnd: 'Trim',
+        tracksTitle: 'Tracks',
+        addTrack: 'Add',
+        importAudio: 'Import Audio',
+        recordVoice: 'Record / Clone',
+        voiceSection: 'Voice & Cloning',
+        cloneNewVoice: 'Clone New',
+        emotionPresets: 'Emotion & Style',
+        deliveryControls: 'Voice Delivery',
+        speedLabel: 'Speed',
+        pitchLabel: 'Pitch Shift',
+        formantLabel: 'Formant / Tone',
+        stabilityLabel: 'Stability',
+        styleExagLabel: 'Style Exaggeration',
+        tipSpeed: 'Controls speech rate (0.5x–2.0x). For 2D animation dialogue, 0.95x–1.10x sounds most natural.',
+        tipPitch: 'Shifts voice pitch up/down in semitones in real time without regenerating audio.',
+        tipFormant: 'Reshapes vocal timbre to sound thinner, thicker, child-like, adult, or villainous.',
+        tipStability: 'Lower values add expressiveness and emotion; higher keeps tone consistent. Recommended: 50%–70%.',
+        tipStyle: 'Intensifies emotional delivery. 30%–55% works well for animated characters.',
+        noiseSection: 'Noise Cancellation & FX',
+        noiseStrengthLabel: 'Noise Suppression',
+        tipNoise: 'Reduces fan, AC, and room hiss (0%–100%). Keep between 45%–75% to avoid robotic artifacts.',
+        deReverb: 'De-Reverb',
+        masterVolLabel: 'Master Volume',
+        normPreviewTitle: 'Normalized Text Preview',
+        editDict: 'Dictionary',
+        settingsTitle: 'Settings & Backend Configuration',
+        hfUrlLabel: 'Custom Hugging Face Backend API URL',
+        hfUrlDesc: 'Enter your Hugging Face Space or FastAPI/Gradio endpoint. Saved in localStorage (hf_backend_url) and never hardcoded.',
+        saveBtn: 'Save',
+        testConnBtn: 'Test Connection',
+        clearBtn: 'Clear / Reset',
+        byokTitle: 'Optional BYOK (Local Browser Only)',
+        browserLimitNote: 'Browser Note: Without a connected backend, built-in browser speech and Web Audio handle preview, mixing, noise reduction A/B, pitch/formant shifts, and real WAV export.',
+        cloneModalTitle: 'AI Voice Cloning & Library',
+        guidedPromptTitle: 'Guided Reading Prompt (15–60s)',
+        inAppRecorder: 'In-App Recorder',
+        startRec: 'Start Recording',
+        stopRec: 'Stop',
+        uploadSample: 'Upload Sample (WAV/MP3/M4A)',
+        uploadSampleDesc: 'Instant Cloning: 15–60 seconds. Pro Cloning: 5–30 minutes.',
+        chooseAudioFile: 'Choose Audio File',
+        qualityAnalyzer: 'Sample Quality Analyzer',
+        consentText: 'I confirm this is my own voice or I have explicit authorization from the voice owner to clone it.',
+        createCloneBtn: 'Add to Voice Library',
+        clonedLibrary: 'Saved Voice Library',
+        dictTitle: 'Pronunciation Dictionary',
+        exportTitle: 'Export Audio & Captions',
+        exportFormat: 'Format & Quality',
+        stripTagsOpt: 'Strip [emotion] tags from captions',
+        exportProjectJson: 'Download Project JSON Backup'
+      }
+    };
+
+    const GUIDED_PROMPTS = {
+      bn: 'নমস্কার! আজকের এই সুন্দর সন্ধ্যায় আমরা একটি নতুন ২ডি অ্যানিমেশন গল্প শুরু করছি। বাতাসে পাতার মর্মর শব্দ আর দূরের পাহাড় থেকে ভেসে আসছে রহস্যময় সুর। আমি পরিষ্কার ও স্বাভাবিক কণ্ঠে কথা বলছি।',
+      hi: 'नमस्कार! आज की इस खूबसूरत शाम में हम एक नई 2D एनीमेशन कहानी शुरू कर रहे हैं। हवा में पत्तों की सरसराहट और दूर पहाड़ों से एक रहस्यमयी धुन सुनाई दे रही है। मैं स्पष्ट और स्वाभाविक आवाज़ में बोल रहा हूँ।',
+      en: 'Hello! On this calm evening, we are recording a clean reference sample for our 2D animation studio. The quick brown fox jumps over the lazy dog while soft lantern light glows across the mysterious forest.'
+    };
+
+    const EMOTION_PRESETS = ['Neutral', 'Storytelling', 'Energetic', 'Calm', 'Dramatic', 'News Anchor', 'Conversational', 'Whisper'];
+
+    const DEFAULT_VOICES = [
+      { id: 'v_narrator', name: 'কথক (Narrator) — Deep Warm', lang: 'bn-BD', gender: 'Male', tone: 'Storytelling', age: 'Adult', isClone: false, baseFreq: 130 },
+      { id: 'v_arif', name: 'আরিফ (Hero) — Expressive', lang: 'bn-BD', gender: 'Male', tone: 'Energetic', age: 'Young', isClone: false, baseFreq: 165 },
+      { id: 'v_mina', name: 'মিনা (Sidekick) — Bright', lang: 'bn-BD', gender: 'Female', tone: 'Conversational', age: 'Young', isClone: false, baseFreq: 235 },
+      { id: 'v_hindi', name: 'आरव (Hindi Neutral)', lang: 'hi-IN', gender: 'Male', tone: 'Storytelling', age: 'Adult', isClone: false, baseFreq: 145 },
+      { id: 'v_en_us', name: 'Maya (English US)', lang: 'en-US', gender: 'Female', tone: 'Calm', age: 'Adult', isClone: false, baseFreq: 215 }
+    ];
+
+    /**********************************************************************
+     * 2. SAFE STORAGE & DYNAMIC HUGGING FACE API HELPER
+     **********************************************************************/
+    const Storage = {
+      get(key, fallback = null) {
+        try {
+          const val = localStorage.getItem(key);
+          return val !== null ? val : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      },
+      set(key, val) {
+        try { localStorage.setItem(key, val); } catch (e) {}
+      },
+      remove(key) {
+        try { localStorage.removeItem(key); } catch (e) {}
+      }
+    };
+
+    function normalizeBackendUrl(raw) {
+      if (!raw || typeof raw !== 'string') return '';
+      const trimmed = raw.trim().replace(/\/+$/, '');
+      if (!trimmed) return '';
+      try {
+        const u = new URL(trimmed);
+        if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
+        return u.origin + u.pathname.replace(/\/+$/, '');
+      } catch (e) {
+        return '';
+      }
+    }
+
+    const BackendAPI = {
+      getUrl() {
+        return normalizeBackendUrl(Storage.get('hf_backend_url', ''));
+      },
+      isConfigured() {
+        return Boolean(this.getUrl());
+      },
+      async testConnection(urlOverride) {
+        const url = normalizeBackendUrl(urlOverride || this.getUrl());
+        if (!url) return { status: 'invalid', message: 'Invalid URL (must start with http:// or https://)' };
+        try {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), 5000);
+          const res = await fetch(url + '/health', { method: 'GET', signal: ctrl.signal });
+          clearTimeout(timer);
+          if (res.ok) return { status: 'connected', message: `Connected (${res.status})` };
+          return { status: 'connected', message: `Reachable (${res.status}) — verify /health route` };
+        } catch (err) {
+          return { status: 'unreachable', message: 'Unreachable (CORS, offline, or sleeping Space)' };
+        }
+      },
+      async request(endpoint, payload) {
+        const base = this.getUrl();
+        if (!base) {
+          showBackendBanner();
+          throw new Error('NO_BACKEND_URL');
+        }
+        const res = await fetch(base + endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        if (!res.ok) throw new Error('API_' + res.status);
+        return res;
+      }
+    };
+
+    /**********************************************************************
+     * 3. APPLICATION STATE (WITH UNDO / REDO HISTORY)
+     **********************************************************************/
+    const initialState = () => ({
+      uiLang: Storage.get('ui_lang', 'bn'),
+      mode: 'normal', // 'normal' | 'batch'
+      ttsLang: 'bn-BD',
+      zoom: 72, // pixels per second
+      snapToGrid: true,
+      loop: false,
+      noiseEnabled: true,
+      noiseStrength: 60,
+      noiseABMode: 'B', // 'A' = Original, 'B' = Enhanced
+      deReverb: false,
+      loudnessTarget: '-14',
+      masterVolume: 90,
+      speed: 1.0,
+      pitch: 0,
+      formant: 0,
+      stability: 60,
+      styleExag: 35,
+      emotion: 'Storytelling',
+      selectedVoiceId: 'v_narrator',
+      selectedClipId: 'clip_2',
+      selectedLineId: 'line_2',
+      voices: JSON.parse(JSON.stringify(DEFAULT_VOICES)),
+      dictionary: [
+        { word: 'AI', replace: 'এ-আই' },
+        { word: '2D', replace: 'টু-ডি' },
+        { word: 'SFX', replace: 'এস-এফ-এক্স' }
+      ],
+      markers: [
+        { id: 'mk1', time: 0.0, label: 'Scene 1: Forest Intro' },
+        { id: 'mk2', time: 5.5, label: 'Scene 2: The Discovery' },
+        { id: 'mk3', time: 11.2, label: 'Scene 3: Echo' }
+      ],
+      tracks: [
+        { id: 'tr_narrator', name: 'কথক (Narrator)', type: 'voice', color: '#6366F1', voiceId: 'v_narrator', mute: false, solo: false, volume: 95, pan: 0, locked: false },
+        { id: 'tr_arif', name: 'আরিফ (Hero)', type: 'voice', color: '#22D3EE', voiceId: 'v_arif', mute: false, solo: false, volume: 100, pan: -0.25, locked: false },
+        { id: 'tr_mina', name: 'মিনা (Sidekick)', type: 'voice', color: '#F43F5E', voiceId: 'v_mina', mute: false, solo: false, volume: 95, pan: 0.25, locked: false },
+        { id: 'tr_sfx', name: 'SFX (জঙ্গল/হুহু)', type: 'sfx', color: '#F59E0B', voiceId: 'v_narrator', mute: false, solo: false, volume: 65, pan: 0, locked: false },
+        { id: 'tr_bgm', name: 'BGM (রহস্যময় সুর)', type: 'bgm', color: '#10B981', voiceId: 'v_narrator', mute: false, solo: false, volume: 35, pan: 0, locked: false }
+      ],
+      lines: [
+        { id: 'line_1', trackId: 'tr_narrator', scene: 'Scene 1', text: '[calm] রাত তখন গভীর... [pause: 0.4s] সুন্দরবনের ভেতর কোথাও যেন একটি অদ্ভুত আলো জ্বলে উঠল, যার দাম প্রায় ৳500 কোটি!', startTime: 0.2, duration: 4.8, selected: true, batchStatus: 'idle' },
+        { id: 'line_2', trackId: 'tr_arif', scene: 'Scene 2', text: '[whispering] মিনা! শুনতে পাচ্ছো? [pause: 0.3s] গাছের ওপাশ থেকে কেউ একজন ডাকছে!', startTime: 5.2, duration: 3.6, selected: true, batchStatus: 'idle' },
+        { id: 'line_3', trackId: 'tr_mina', scene: 'Scene 2', text: '[excited] দাঁড়াও, ওটা তো... [laughing] আরে ওটা জোনাকি পোকা নয়, ওটা একটা পুরনো দরজা!', startTime: 7.4, duration: 3.9, selected: true, batchStatus: 'idle' }, // Overlaps with line_2!
+        { id: 'line_4', trackId: 'tr_narrator', scene: 'Scene 3', text: '[emphasis] ঠিক তখনই, ২০২৭ সালের সেই হারানো মানচিত্রটি বাতাসে উড়ে এসে ওদের হাতে পড়ল।', startTime: 11.4, duration: 4.6, selected: false, batchStatus: 'idle' }
+      ],
+      clips: [
+        { id: 'clip_1', trackId: 'tr_narrator', lineId: 'line_1', label: 'Scene 1 · কথক', text: 'রাত তখন গভীর...', startTime: 0.2, duration: 4.8, gain: 1.0, fade: 0.08, seed: 11, kind: 'voice' },
+        { id: 'clip_2', trackId: 'tr_arif', lineId: 'line_2', label: 'আরিফ [whispering]', text: 'মিনা! শুনতে পাচ্ছো?', startTime: 5.2, duration: 3.6, gain: 1.0, fade: 0.06, seed: 23, kind: 'voice' },
+        { id: 'clip_3', trackId: 'tr_mina', lineId: 'line_3', label: 'মিনা [excited] (Overlap)', text: 'দাঁড়াও, ওটা তো...', startTime: 7.4, duration: 3.9, gain: 1.0, fade: 0.06, seed: 37, kind: 'voice' },
+        { id: 'clip_4', trackId: 'tr_narrator', lineId: 'line_4', label: 'Scene 3 · কথক', text: 'ঠিক তখনই ২০২৭ সালের...', startTime: 11.4, duration: 4.6, gain: 1.0, fade: 0.12, seed: 51, kind: 'voice' },
+        { id: 'clip_sfx', trackId: 'tr_sfx', lineId: null, label: 'Wind & Leaves SFX', text: '', startTime: 0.0, duration: 9.0, gain: 0.7, fade: 0.4, seed: 71, kind: 'sfx' },
+        { id: 'clip_bgm', trackId: 'tr_bgm', lineId: null, label: 'Mystery Pad BGM', text: '', startTime: 0.0, duration: 16.5, gain: 0.5, fade: 0.8, seed: 93, kind: 'bgm' }
+      ]
+    });
+
+    let state = initialState();
+    let undoStack = [];
+    let redoStack = [];
+    const customAudioBuffers = new Map(); // clipId -> AudioBuffer (for uploaded/recorded real audio)
+
+    function pushHistory() {
+      const snap = JSON.stringify({
+        tracks: state.tracks,
+        lines: state.lines,
+        clips: state.clips,
+        dictionary: state.dictionary
+      });
+      undoStack.push(snap);
+      if (undoStack.length > 35) undoStack.shift();
+      redoStack = [];
+      updateHistoryButtons();
+    }
+
+    function applyHistorySnap(snap) {
+      const parsed = JSON.parse(snap);
+      state.tracks = parsed.tracks;
+      state.lines = parsed.lines;
+      state.clips = parsed.clips;
+      state.dictionary = parsed.dictionary;
+      renderAll();
+      updateHistoryButtons();
+    }
+
+    function undo() {
+      if (!undoStack.length) return;
+      const cur = JSON.stringify({ tracks: state.tracks, lines: state.lines, clips: state.clips, dictionary: state.dictionary });
+      redoStack.push(cur);
+      applyHistorySnap(undoStack.pop());
+      showToast(state.uiLang === 'bn' ? 'পূর্বাবস্থায় ফিরে যাওয়া হয়েছে' : 'Undo applied');
+    }
+
+    function redo() {
+      if (!redoStack.length) return;
+      const cur = JSON.stringify({ tracks: state.tracks, lines: state.lines, clips: state.clips, dictionary: state.dictionary });
+      undoStack.push(cur);
+      applyHistorySnap(redoStack.pop());
+      showToast(state.uiLang === 'bn' ? 'পুনরায় প্রয়োগ করা হয়েছে' : 'Redo applied');
+    }
+
+    function updateHistoryButtons() {
+      document.getElementById('undoBtn').disabled = undoStack.length === 0;
+      document.getElementById('redoBtn').disabled = redoStack.length === 0;
+    }
+
+    /**********************************************************************
+     * 4. TEXT PROCESSING: EMOTION TAGS, NUMBER EXPANSION & DICTIONARY
+     **********************************************************************/
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function stripEmotionTags(text) {
+      return String(text || '').replace(/\[[^\]]+\]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function highlightTagsHtml(text) {
+      return escapeHtml(text).replace(/\[([^\]]+)\]/g, (_, inner) => {
+        const lower = inner.toLowerCase();
+        const cls = lower.includes('pause') ? 'tag-pill tag-pill-pause' : 'tag-pill tag-pill-emo';
+        return `<span class="${cls}">[${inner}]</span>`;
+      });
+    }
+
+    function normalizeTextForTTS(rawText) {
+      let out = stripEmotionTags(rawText);
+      // Currency & Number expansion preview
+      out = out.replace(/৳\s*([\d,]+)/g, (_, n) => state.ttsLang.startsWith('en') ? `${n} taka` : `${n} টাকা`);
+      out = out.replace(/₹\s*([\d,]+)/g, (_, n) => state.ttsLang === 'hi-IN' ? `${n} रुपये` : `${n} rupees`);
+      out = out.replace(/\b2027\b/g, state.ttsLang.startsWith('bn') ? 'দুই হাজার সাতাশ' : (state.ttsLang === 'hi-IN' ? 'दो हज़ार सत्ताईस' : 'twenty twenty-seven'));
+      out = out.replace(/২০২৭/g, 'দুই হাজার সাতাশ');
+      // Custom pronunciation dictionary
+      state.dictionary.forEach(entry => {
+        if (!entry.word) return;
+        const safe = entry.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+        out = out.replace(new RegExp(`\\b${safe}\\b`, 'gi'), entry.replace);
+      });
+      return out;
+    }
+
+    const BANGLISH_MAP = {
+      'ami': 'আমি', 'tumi': 'তুমি', 'amra': 'আমরা', 'tomar': 'তোমার', 'amar': 'আমার',
+      'bhalo': 'ভালো', 'valo': 'ভালো', 'kotha': 'কথা', 'golpo': 'গল্প', 'raat': 'রাত',
+      'onek': 'অনেক', 'darun': 'দারুণ', 'kintu': 'কিন্তু', 'ekhon': 'এখন', 'asho': 'এসো',
+      'dekho': 'দেখো', 'shuno': 'শোনো', 'naam': 'নাম', 'jongol': 'জঙ্গল', 'aalo': 'আলো'
+    };
+
+    function convertBasicBanglish(text) {
+      return text.replace(/\b[a-zA-Z]+\b/g, w => BANGLISH_MAP[w.toLowerCase()] || w);
+    }
+
+    /**********************************************************************
+     * 5. REAL WEB AUDIO ENGINE (SYNTHESIS, FX CHAIN, PITCH/FORMANT, WAV EXPORT)
+     **********************************************************************/
+    let audioCtx = null;
+    let isPlaying = false;
+    let playheadTime = 0;
+    let playStartCtxTime = 0;
+    let playStartOffset = 0;
+    let rafId = null;
+    let activeSources = [];
+
+    function ensureAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        audioCtx = new AC();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    }
+
+    function getTotalDuration() {
+      let maxT = 16;
+      state.clips.forEach(c => { maxT = Math.max(maxT, c.startTime + c.duration + 1); });
+      return Math.ceil(maxT);
+    }
+
+    function getClipBaseFreq(clip) {
+      const tr = state.tracks.find(t => t.id === clip.trackId);
+      const voice = tr ? state.voices.find(v => v.id === tr.voiceId) : null;
+      return voice ? voice.baseFreq : 160;
+    }
+
+    // Generate deterministic pseudo-speech waveform buffer for a clip (so timeline is rich & playable immediately)
+    function createSynthesizedClipBuffer(ctx, clip, opts = {}) {
+      const sr = ctx.sampleRate;
+      const len = Math.max(1, Math.floor(clip.duration * sr));
+      const buf = ctx.createBuffer(1, len, sr);
+      const data = buf.getChannelData(0);
+      const seed = clip.seed || 17;
+      const baseFreq = getClipBaseFreq(clip) * Math.pow(2, (opts.pitch || state.pitch) / 12);
+
+      if (clip.kind === 'sfx') {
+        // Soft forest wind / rustling leaves noise bed
+        let last = 0;
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          const white = Math.sin(i * 0.13 + seed) * Math.cos(i * 0.017) * 0.35 + (Math.random() * 2 - 1) * 0.15;
+          last = last * 0.96 + white * 0.04;
+          const env = 0.55 + 0.45 * Math.sin(t * 0.9 + seed);
+          data[i] = last * env * 0.42;
+        }
+      } else if (clip.kind === 'bgm') {
+        // Gentle ambient mystery pad chord (A minor 9th subtle drone)
+        const freqs = [110, 164.81, 220, 261.63];
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          let sum = 0;
+          for (let f = 0; f < freqs.length; f++) {
+            sum += Math.sin(2 * Math.PI * (freqs[f] + Math.sin(t * 0.5 + f) * 0.6) * t);
+          }
+          const env = Math.min(1, t / 0.8) * Math.min(1, (clip.duration - t) / 0.8);
+          data[i] = (sum / freqs.length) * 0.16 * env;
+        }
+      } else {
+        // Expressive syllable-modulated voice-like envelope for clear audible auditioning
+        const numSyllables = Math.max(4, Math.floor(clip.duration * 3.4));
+        const sylDur = clip.duration / numSyllables;
+        for (let i = 0; i < len; i++) {
+          const t = i / sr;
+          const sylIdx = Math.floor(t / sylDur);
+          const local = (t % sylDur) / sylDur;
+          const pauseGap = ((sylIdx + seed) % 5 === 0) ? 0.25 : 1.0;
+          const amp = Math.sin(Math.PI * Math.min(1, local * 1.15)) * pauseGap;
+          const contour = 1 + 0.14 * Math.sin(sylIdx * 1.7 + seed) - 0.08 * local;
+          const f0 = baseFreq * contour;
+          const harmonic =
+            0.55 * Math.sin(2 * Math.PI * f0 * t) +
+            0.28 * Math.sin(2 * Math.PI * f0 * 2 * t) +
+            0.12 * Math.sin(2 * Math.PI * f0 * 3 * t);
+          data[i] = harmonic * amp * 0.22;
+        }
+      }
+      return buf;
+    }
+
+    function applyFxChain(ctx, inputNode, track) {
+      let node = inputNode;
+
+      // Real-Time Noise Cancellation (A/B toggleable)
+      if (state.noiseEnabled && state.noiseABMode === 'B' && state.noiseStrength > 0) {
+        const s = state.noiseStrength / 100;
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.value = 60 + s * 110;
+        const lp = ctx.createBiquadFilter();
+        lp.type = 'lowpass';
+        lp.frequency.value = 14000 - s * 5500;
+        node.connect(hp);
+        hp.connect(lp);
+        node = lp;
+      }
+
+      // Formant / Tone Shaping filter
+      if (track.type === 'voice' && state.formant !== 0) {
+        const peak = ctx.createBiquadFilter();
+        peak.type = 'peaking';
+        peak.frequency.value = state.formant > 0 ? 1800 + state.formant * 12 : 520 + state.formant * 2.5;
+        peak.Q.value = 1.4;
+        peak.gain.value = Math.min(9, Math.abs(state.formant) * 0.09);
+        node.connect(peak);
+        node = peak;
+      }
+
+      // Subtle De-Reverb Tightening
+      if (state.deReverb && track.type === 'voice') {
+        const shelf = ctx.createBiquadFilter();
+        shelf.type = 'lowshelf';
+        shelf.frequency.value = 260;
+        shelf.gain.value = -3.5;
+        node.connect(shelf);
+        node = shelf;
+      }
+
+      // Track Stereo Pan
+      if (ctx.createStereoPanner) {
+        const panner = ctx.createStereoPanner();
+        panner.pan.value = Math.max(-1, Math.min(1, track.pan || 0));
+        node.connect(panner);
+        node = panner;
+      }
+
+      return node;
+    }
+
+    function stopPlayback() {
+      isPlaying = false;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = null;
+      activeSources.forEach(src => {
+        try { src.stop(); } catch (e) {}
+      });
+      activeSources = [];
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); } catch (e) {}
+      }
+      updatePlayIcon();
+    }
+
+    function startPlayback() {
+      const ctx = ensureAudioCtx();
+      stopPlayback();
+      isPlaying = true;
+      const total = getTotalDuration();
+      if (playheadTime >= total - 0.1) playheadTime = 0;
+      playStartCtxTime = ctx.currentTime;
+      playStartOffset = playheadTime;
+
+      const hasSolo = state.tracks.some(t => t.solo);
+      const masterGain = ctx.createGain();
+      masterGain.gain.value = state.masterVolume / 100;
+      masterGain.connect(ctx.destination);
+
+      state.clips.forEach(clip => {
+        const track = state.tracks.find(t => t.id === clip.trackId);
+        if (!track || track.mute) return;
+        if (hasSolo && !track.solo) return;
+
+        const clipEnd = clip.startTime + clip.duration;
+        if (clipEnd <= playheadTime) return;
+
+        const buf = customAudioBuffers.get(clip.id) || createSynthesizedClipBuffer(ctx, clip);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        if (clip.kind === 'voice') {
+          src.playbackRate.value = Math.max(0.5, Math.min(2.0, state.speed));
+        }
+
+        const clipGain = ctx.createGain();
+        const level = (clip.gain || 1) * (track.volume / 100);
+        const when = ctx.currentTime + Math.max(0, clip.startTime - playheadTime);
+        const offset = Math.max(0, playheadTime - clip.startTime);
+        const playDur = Math.max(0.05, clip.duration - offset);
+
+        clipGain.gain.setValueAtTime(0.001, when);
+        const fade = Math.min(clip.fade || 0.05, playDur / 2);
+        clipGain.gain.linearRampToValueAtTime(level, when + fade);
+        clipGain.gain.setValueAtTime(level, when + Math.max(fade, playDur - fade));
+        clipGain.gain.linearRampToValueAtTime(0.001, when + playDur);
+
+        src.connect(clipGain);
+        const outNode = applyFxChain(ctx, clipGain, track);
+        outNode.connect(masterGain);
+
+        src.start(when, offset, playDur);
+        activeSources.push(src);
+      });
+
+      // Also audition selected voice line using browser speechSynthesis if available
+      const activeLineClip = state.clips.find(c => c.kind === 'voice' && c.startTime <= playheadTime + 0.4 && (c.startTime + c.duration) > playheadTime);
+      if (activeLineClip && activeLineClip.text) {
+        trySpeakBrowser(activeLineClip.text);
+      }
+
+      updatePlayIcon();
+      tickPlayhead();
+    }
+
+    function trySpeakBrowser(text) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        const cleaned = normalizeTextForTTS(text);
+        if (!cleaned) return;
+        const utter = new SpeechSynthesisUtterance(cleaned);
+        utter.lang = state.ttsLang;
+        utter.rate = Math.max(0.5, Math.min(2.0, state.speed));
+        utter.pitch = Math.max(0.4, Math.min(1.8, 1 + state.pitch * 0.05));
+        utter.volume = Math.min(1, state.masterVolume / 100);
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function tickPlayhead() {
+      if (!isPlaying) return;
+      const total = getTotalDuration();
+      playheadTime = playStartOffset + (audioCtx.currentTime - playStartCtxTime);
+      if (playheadTime >= total) {
+        if (state.loop) {
+          playheadTime = 0;
+          startPlayback();
+          return;
+        }
+        playheadTime = total;
+        stopPlayback();
+      }
+      updatePlayheadUI();
+      rafId = requestAnimationFrame(tickPlayhead);
+    }
+
+    function updatePlayIcon() {
+      const icon = document.getElementById('playIcon');
+      if (!icon) return;
+      icon.setAttribute('data-lucide', isPlaying ? 'pause' : 'play');
+      lucide.createIcons();
+    }
+
+    function formatTimecode(sec) {
+      const s = Math.max(0, sec);
+      const mins = Math.floor(s / 60);
+      const rem = (s % 60).toFixed(1).padStart(4, '0');
+      return `${String(mins).padStart(2, '0')}:${rem}`;
+    }
+
+    function updatePlayheadUI() {
+      const px = playheadTime * state.zoom;
+      document.getElementById('playheadLine').style.left = `${px}px`;
+      document.getElementById('timecodeCurrent').textContent = formatTimecode(playheadTime);
+      document.getElementById('timecodeTotal').textContent = formatTimecode(getTotalDuration());
+    }
+
+    // Real 16-bit PCM WAV Export via OfflineAudioContext
+    async function exportMixToWav(sampleRate = 48000) {
+      const total = getTotalDuration();
+      const length = Math.ceil(total * sampleRate);
+      const offline = new OfflineAudioContext(2, length, sampleRate);
+      const hasSolo = state.tracks.some(t => t.solo);
+      const masterGain = offline.createGain();
+      masterGain.gain.value = state.masterVolume / 100;
+      masterGain.connect(offline.destination);
+
+      for (const clip of state.clips) {
+        const track = state.tracks.find(t => t.id === clip.trackId);
+        if (!track || track.mute) continue;
+        if (hasSolo && !track.solo) continue;
+
+        const buf = customAudioBuffers.get(clip.id) || createSynthesizedClipBuffer(offline, clip);
+        const src = offline.createBufferSource();
+        src.buffer = buf;
+
+        const cg = offline.createGain();
+        const level = (clip.gain || 1) * (track.volume / 100);
+        const fade = Math.min(clip.fade || 0.05, clip.duration / 2);
+        cg.gain.setValueAtTime(0.001, clip.startTime);
+        cg.gain.linearRampToValueAtTime(level, clip.startTime + fade);
+        cg.gain.setValueAtTime(level, clip.startTime + Math.max(fade, clip.duration - fade));
+        cg.gain.linearRampToValueAtTime(0.001, clip.startTime + clip.duration);
+
+        src.connect(cg);
+        const outNode = applyFxChain(offline, cg, track);
+        outNode.connect(masterGain);
+        src.start(clip.startTime, 0, clip.duration);
+      }
+
+      const rendered = await offline.startRendering();
+      const wavBlob = audioBufferToWavBlob(rendered);
+      downloadBlob(wavBlob, 'voiceover-mix-' + sampleRate + 'hz.wav');
+      showToast(state.uiLang === 'bn' ? 'WAV ফাইল এক্সপোর্ট সম্পন্ন!' : 'WAV mix exported!');
+    }
+
+    function audioBufferToWavBlob(buffer) {
+      const numChannels = buffer.numberOfChannels;
+      const sampleRate = buffer.sampleRate;
+      const numFrames = buffer.length;
+      const blockAlign = numChannels * 2;
+      const byteRate = sampleRate * blockAlign;
+      const dataSize = numFrames * blockAlign;
+      const ab = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(ab);
+
+      const writeStr = (off, str) => { for (let i = 0; i < str.length; i++) view.setUint8(off + i, str.charCodeAt(i)); };
+      writeStr(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeStr(8, 'WAVE');
+      writeStr(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, 16, true);
+      writeStr(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      const channels = [];
+      for (let c = 0; c < numChannels; c++) channels.push(buffer.getChannelData(c));
+      let offset = 44;
+      for (let i = 0; i < numFrames; i++) {
+        for (let c = 0; c < numChannels; c++) {
+          let s = Math.max(-1, Math.min(1, channels[c][i]));
+          view.setInt16(offset, s < 0 ? s * 0x8000 : s * 0x7FFF, true);
+          offset += 2;
+        }
+      }
+      return new Blob([ab], { type: 'audio/wav' });
+    }
+
+    function downloadBlob(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 500);
+    }
+
+    function formatSrtTime(sec) {
+      const ms = Math.floor((sec % 1) * 1000);
+      const total = Math.floor(sec);
+      const s = total % 60;
+      const m = Math.floor(total / 60) % 60;
+      const h = Math.floor(total / 3600);
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')},${String(ms).padStart(3, '0')}`;
+    }
+
+    function exportSrtCaptions() {
+      const strip = document.getElementById('exportStripTagsCheck').checked;
+      const sorted = [...state.lines].sort((a, b) => a.startTime - b.startTime);
+      const body = sorted.map((line, idx) => {
+        const text = strip ? stripEmotionTags(line.text) : line.text;
+        return `${idx + 1}\n${formatSrtTime(line.startTime)} --> ${formatSrtTime(line.startTime + line.duration)}\n${text}\n`;
+      }).join('\n');
+      downloadBlob(new Blob([body], { type: 'text/plain;charset=utf-8' }), 'voiceover-captions.srt');
+      showToast(state.uiLang === 'bn' ? 'SRT ক্যাপশন ডাউনলোড হয়েছে' : 'SRT captions downloaded');
+    }
+
+    /**********************************************************************
+     * 6. RENDERING: SCRIPT PANEL, MULTI-TRACK TIMELINE, INSPECTOR & MODALS
+     **********************************************************************/
+    function applyI18n() {
+      const dict = I18N[state.uiLang] || I18N.bn;
+      document.documentElement.lang = state.uiLang;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (dict[key]) el.textContent = dict[key];
+      });
+      // Active buttons for UI language & mode
+      const bnBtn = document.getElementById('uiLangBnBtn');
+      const enBtn = document.getElementById('uiLangEnBtn');
+      bnBtn.className = `px-2 py-1 text-[11px] font-medium rounded-md transition ${state.uiLang === 'bn' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+      enBtn.className = `px-2 py-1 text-[11px] font-medium rounded-md transition ${state.uiLang === 'en' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+
+      const normBtn = document.getElementById('modeNormalBtn');
+      const batchBtn = document.getElementById('modeBatchBtn');
+      normBtn.className = `px-2 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1 ${state.mode === 'normal' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+      batchBtn.className = `px-2 py-1 text-[11px] font-medium rounded-md transition flex items-center gap-1 ${state.mode === 'batch' ? 'bg-indigo-600 text-white' : 'text-slate-400 hover:text-white'}`;
+
+      document.getElementById('batchQueuePanel').classList.toggle('hidden', state.mode !== 'batch');
+      document.getElementById('backendStatusDot').className = `w-2 h-2 rounded-full ${BackendAPI.isConfigured() ? 'bg-emerald-400' : 'bg-amber-400'}`;
+    }
+
+    function renderScriptLines() {
+      const container = document.getElementById('scriptLinesList');
+      container.innerHTML = state.lines.map(line => {
+        const track = state.tracks.find(t => t.id === line.trackId) || state.tracks[0];
+        const isSel = line.id === state.selectedLineId;
+        const badgeColor =
+          line.batchStatus === 'done' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30' :
+          line.batchStatus === 'processing' ? 'bg-cyan-500/20 text-cyan-300 border-cyan-500/30' :
+          line.batchStatus === 'failed' ? 'bg-rose-500/20 text-rose-300 border-rose-500/30' :
+          'bg-studio-elevated text-slate-400 border-studio-border';
+        return `
+          <div data-line-card="${line.id}" class="rounded-xl p-2.5 border transition ${isSel ? 'bg-studio-elevated/90 border-indigo-500/70' : 'bg-studio-card/80 border-studio-border hover:border-slate-600'}">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <div class="flex items-center gap-1.5 min-w-0">
+                ${state.mode === 'batch' ? `<input type="checkbox" data-batch-check="${line.id}" ${line.selected ? 'checked' : ''} class="accent-indigo-500" />` : ''}
+                <span class="w-2.5 h-2.5 rounded-full flex-none" style="background:${track.color}"></span>
+                <select data-line-track="${line.id}" class="bg-studio-bg border border-studio-border rounded px-1.5 py-0.5 text-[10px] text-slate-200 outline-none max-w-[120px]">
+                  ${state.tracks.filter(t => t.type === 'voice').map(t => `<option value="${t.id}" ${t.id === line.trackId ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('')}
+                </select>
+                <span class="text-[10px] text-studio-muted font-mono">${formatTimecode(line.startTime)}</span>
+              </div>
+              <div class="flex items-center gap-1">
+                ${state.mode === 'batch' ? `<span class="text-[9px] px-1.5 py-0.5 rounded border uppercase ${badgeColor}">${line.batchStatus}</span>` : ''}
+                <button type="button" data-delete-line="${line.id}" class="text-slate-500 hover:text-rose-400 p-0.5" title="Delete line"><i data-lucide="x" class="w-3 h-3"></i></button>
+              </div>
+            </div>
+            <textarea data-line-text="${line.id}" rows="2" class="w-full bg-studio-bg/90 border border-studio-border focus:border-cyan-400 rounded-lg px-2 py-1.5 text-xs text-slate-100 leading-relaxed resize-none outline-none">${escapeHtml(line.text)}</textarea>
+            <div class="mt-1.5 flex flex-wrap gap-1">${highlightTagsHtml(line.text).match(/<span class="tag-pill[^"]*">[^<]+<\/span>/g)?.join('') || ''}</div>
+            <div class="mt-2 flex items-center justify-between gap-1">
+              <div class="flex items-center gap-1">
+                <button type="button" data-line-regen="${line.id}" class="px-2 py-1 rounded bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-[10px] font-medium text-indigo-200 flex items-center gap-1">
+                  <i data-lucide="volume-2" class="w-3 h-3"></i><span>Play / Regen</span>
+                </button>
+                <button type="button" data-line-pause="${line.id}" class="px-1.5 py-1 rounded bg-studio-bg hover:bg-studio-elevated border border-studio-border text-[10px] text-amber-300">+0.5s</button>
+              </div>
+              <button type="button" data-line-rewrite="${line.id}" class="px-1.5 py-1 rounded bg-studio-bg hover:bg-studio-elevated border border-studio-border text-[10px] text-cyan-300">✨ Polish</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Attach listeners
+      container.querySelectorAll('[data-line-card]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('button, select, input')) return;
+          state.selectedLineId = card.dataset.lineCard;
+          updateNormalizedPreview();
+          renderScriptLines();
+        });
+      });
+      container.querySelectorAll('[data-line-text]').forEach(ta => {
+        ta.addEventListener('input', (e) => {
+          const line = state.lines.find(l => l.id === ta.dataset.lineText);
+          if (!line) return;
+          line.text = e.target.value;
+          const clip = state.clips.find(c => c.lineId === line.id);
+          if (clip) clip.text = line.text;
+          state.selectedLineId = line.id;
+          updateNormalizedPreview();
+        });
+      });
+      container.querySelectorAll('[data-line-track]').forEach(sel => {
+        sel.addEventListener('change', () => {
+          pushHistory();
+          const line = state.lines.find(l => l.id === sel.dataset.lineTrack);
+          if (!line) return;
+          line.trackId = sel.value;
+          const clip = state.clips.find(c => c.lineId === line.id);
+          if (clip) clip.trackId = sel.value;
+          renderTimeline();
+        });
+      });
+      container.querySelectorAll('[data-line-pause]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pushHistory();
+          const line = state.lines.find(l => l.id === btn.dataset.linePause);
+          if (!line) return;
+          line.text = line.text.trim() + ' [pause: 0.5s]';
+          renderScriptLines();
+          updateNormalizedPreview();
+        });
+      });
+      container.querySelectorAll('[data-line-regen]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const line = state.lines.find(l => l.id === btn.dataset.lineRegen);
+          if (!line) return;
+          line.batchStatus = 'done';
+          const clip = state.clips.find(c => c.lineId === line.id);
+          if (clip) {
+            clip.seed = Math.floor(Math.random() * 90) + 5;
+            clip.text = line.text;
+            state.selectedClipId = clip.id;
+            playheadTime = clip.startTime;
+          }
+          trySpeakBrowser(line.text);
+          renderTimeline();
+          renderScriptLines();
+          showToast(state.uiLang === 'bn' ? 'অডিও লাইন প্রিভিউ চলছে' : 'Auditioning line audio');
+        });
+      });
+      container.querySelectorAll('[data-line-rewrite]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pushHistory();
+          const line = state.lines.find(l => l.id === btn.dataset.lineRewrite);
+          if (!line) return;
+          if (!line.text.includes('[')) {
+            line.text = `[${state.emotion.toLowerCase()}] ` + line.text;
+          } else {
+            line.text = line.text.replace(/[.!?]+$/, '') + ' [pause: 0.3s]';
+          }
+          renderScriptLines();
+          updateNormalizedPreview();
+          showToast(state.uiLang === 'bn' ? 'ইমোশন ও পজ যুক্ত হয়েছে' : 'Direction tags refined');
+        });
+      });
+      container.querySelectorAll('[data-delete-line]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pushHistory();
+          const id = btn.dataset.deleteLine;
+          state.lines = state.lines.filter(l => l.id !== id);
+          state.clips = state.clips.filter(c => c.lineId !== id);
+          renderAll();
+        });
+      });
+      container.querySelectorAll('[data-batch-check]').forEach(chk => {
+        chk.addEventListener('change', () => {
+          const line = state.lines.find(l => l.id === chk.dataset.batchCheck);
+          if (line) line.selected = chk.checked;
+        });
+      });
+      lucide.createIcons();
+    }
+
+    function drawWaveformCanvas(canvas, clip, color) {
+      const w = Math.max(40, Math.floor(clip.duration * state.zoom));
+      const h = 44;
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0, 0, w, h);
+
+      const mid = h / 2;
+      const bars = Math.max(12, Math.floor(w / 4));
+      ctx.fillStyle = color;
+      const buf = customAudioBuffers.get(clip.id);
+
+      for (let i = 0; i < bars; i++) {
+        let amp = 0.25;
+        if (buf) {
+          const ch = buf.getChannelData(0);
+          const idx = Math.floor((i / bars) * ch.length);
+          amp = Math.min(1, Math.abs(ch[idx] || 0) * 3.2);
+        } else {
+          const p = i / bars;
+          amp = 0.22 + 0.65 * Math.abs(Math.sin(i * 0.48 + clip.seed) * Math.cos(i * 0.13 + clip.seed * 0.4));
+          if (clip.kind === 'bgm') amp = 0.18 + 0.16 * Math.sin(p * Math.PI);
+        }
+        const barH = Math.max(4, amp * (h - 10));
+        ctx.globalAlpha = 0.78;
+        ctx.fillRect(i * 4, mid - barH / 2, 2.5, barH);
+      }
+      ctx.globalAlpha = 1;
+    }
+
+    function renderTimeline() {
+      const totalSec = getTotalDuration();
+      const totalWidth = Math.max(700, totalSec * state.zoom);
+      const inner = document.getElementById('timelineCanvasInner');
+      inner.style.width = `${totalWidth}px`;
+
+      // Ruler & Scene Markers
+      const ruler = document.getElementById('timelineRuler');
+      let rulerHtml = '';
+      for (let s = 0; s <= totalSec; s++) {
+        const left = s * state.zoom;
+        rulerHtml += `<div class="absolute top-0 bottom-0 border-l border-studio-border/80" style="left:${left}px">
+          <span class="font-mono text-[9px] text-studio-muted pl-1 pt-0.5 block">${s}s</span>
+        </div>`;
+      }
+      state.markers.forEach(mk => {
+        const left = mk.time * state.zoom;
+        rulerHtml += `<div class="absolute bottom-0 px-1.5 py-0.5 rounded-t bg-amber-500/20 border-x border-t border-amber-400/40 text-[9px] text-amber-200 whitespace-nowrap" style="left:${left}px">${escapeHtml(mk.label)}</div>`;
+      });
+      ruler.innerHTML = rulerHtml;
+
+      // Track Headers
+      const headers = document.getElementById('trackHeadersList');
+      headers.innerHTML = state.tracks.map(t => `
+        <div class="h-20 p-2 flex flex-col justify-between bg-studio-panel/90">
+          <div class="flex items-center justify-between gap-1">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full flex-none" style="background:${t.color}"></span>
+              <span class="text-[11px] font-medium text-slate-200 truncate">${escapeHtml(t.name)}</span>
+            </div>
+            <button type="button" data-tr-lock="${t.id}" class="text-slate-500 hover:text-slate-200">
+              <i data-lucide="${t.locked ? 'lock' : 'unlock'}" class="w-3 h-3"></i>
+            </button>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" data-tr-mute="${t.id}" class="w-6 h-5 rounded text-[10px] font-bold ${t.mute ? 'bg-rose-500 text-white' : 'bg-studio-card border border-studio-border text-slate-400'}">M</button>
+            <button type="button" data-tr-solo="${t.id}" class="w-6 h-5 rounded text-[10px] font-bold ${t.solo ? 'bg-amber-500 text-black' : 'bg-studio-card border border-studio-border text-slate-400'}">S</button>
+            <input type="range" min="0" max="150" value="${t.volume}" data-tr-vol="${t.id}" class="studio-slider flex-1 min-w-0" title="Track Volume" />
+          </div>
+          <div class="flex items-center gap-1 text-[9px] text-studio-muted">
+            <span>L</span>
+            <input type="range" min="-1" max="1" step="0.05" value="${t.pan}" data-tr-pan="${t.id}" class="studio-slider flex-1 min-w-0" title="Stereo Pan (L/R)" />
+            <span>R</span>
+          </div>
+        </div>
+      `).join('');
+
+      // Track Lanes & Draggable Clips
+      const lanes = document.getElementById('trackLanesList');
+      lanes.innerHTML = state.tracks.map(t => {
+        const trackClips = state.clips.filter(c => c.trackId === t.id);
+        return `
+          <div class="h-20 relative bg-[#0A0E16]/70" data-lane-id="${t.id}">
+            ${trackClips.map(c => {
+              const left = c.startTime * state.zoom;
+              const width = Math.max(36, c.duration * state.zoom);
+              const isSel = c.id === state.selectedClipId;
+              return `
+                <div class="timeline-clip ${isSel ? 'selected' : ''}" data-clip-id="${c.id}"
+                  style="left:${left}px; width:${width}px; background:${t.color}22; border:1px solid ${t.color}88;">
+                  <div class="px-1.5 py-0.5 text-[10px] font-medium truncate text-white/90" style="background:${t.color}44;">
+                    ${escapeHtml(c.label)}
+                  </div>
+                  <canvas class="block w-full h-[46px]" data-wave-for="${c.id}"></canvas>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        `;
+      }).join('');
+
+      // Draw waveforms
+      lanes.querySelectorAll('[data-wave-for]').forEach(canvas => {
+        const clip = state.clips.find(c => c.id === canvas.dataset.waveFor);
+        if (!clip) return;
+        const tr = state.tracks.find(t => t.id === clip.trackId);
+        drawWaveformCanvas(canvas, clip, tr ? tr.color : '#6366F1');
+      });
+
+      // Track header event listeners
+      headers.querySelectorAll('[data-tr-mute]').forEach(b => b.addEventListener('click', () => {
+        const t = state.tracks.find(x => x.id === b.dataset.trMute);
+        if (t) { t.mute = !t.mute; renderTimeline(); }
+      }));
+      headers.querySelectorAll('[data-tr-solo]').forEach(b => b.addEventListener('click', () => {
+        const t = state.tracks.find(x => x.id === b.dataset.trSolo);
+        if (t) { t.solo = !t.solo; renderTimeline(); }
+      }));
+      headers.querySelectorAll('[data-tr-lock]').forEach(b => b.addEventListener('click', () => {
+        const t = state.tracks.find(x => x.id === b.dataset.trLock);
+        if (t) { t.locked = !t.locked; renderTimeline(); }
+      }));
+      headers.querySelectorAll('[data-tr-vol]').forEach(s => s.addEventListener('input', () => {
+        const t = state.tracks.find(x => x.id === s.dataset.trVol);
+        if (t) t.volume = Number(s.value);
+      }));
+      headers.querySelectorAll('[data-tr-pan]').forEach(s => s.addEventListener('input', () => {
+        const t = state.tracks.find(x => x.id === s.dataset.trPan);
+        if (t) t.pan = Number(s.value);
+      }));
+
+      // Drag-and-drop clip repositioning
+      lanes.querySelectorAll('.timeline-clip').forEach(el => {
+        el.addEventListener('pointerdown', (e) => {
+          const clipId = el.dataset.clipId;
+          const clip = state.clips.find(c => c.id === clipId);
+          if (!clip) return;
+          const tr = state.tracks.find(t => t.id === clip.trackId);
+          state.selectedClipId = clip.id;
+          if (clip.lineId) state.selectedLineId = clip.lineId;
+          updateSelectedClipBar();
+
+          if (tr && tr.locked) {
+            renderTimeline();
+            return;
+          }
+          const startX = e.clientX;
+          const origStart = clip.startTime;
+          let moved = false;
+
+          const onMove = (ev) => {
+            const dx = ev.clientX - startX;
+            if (Math.abs(dx) > 2) moved = true;
+            let next = Math.max(0, origStart + dx / state.zoom);
+            if (state.snapToGrid) next = Math.round(next * 10) / 10;
+            clip.startTime = next;
+            el.style.left = `${next * state.zoom}px`;
+            if (clip.lineId) {
+              const ln = state.lines.find(l => l.id === clip.lineId);
+              if (ln) ln.startTime = next;
+            }
+          };
+          const onUp = () => {
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            if (moved) {
+              pushHistory();
+              renderScriptLines();
+            }
+            renderTimeline();
+          };
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      });
+
+      updatePlayheadUI();
+      updateSelectedClipBar();
+      lucide.createIcons();
+    }
+
+    function updateSelectedClipBar() {
+      const clip = state.clips.find(c => c.id === state.selectedClipId);
+      const title = document.getElementById('selectedClipTitle');
+      const controls = document.getElementById('clipTrimControls');
+      if (!clip) {
+        title.textContent = state.uiLang === 'bn' ? 'কোনো ক্লিপ নির্বাচন করা হয়নি' : 'No clip selected';
+        controls.classList.add('opacity-40', 'pointer-events-none');
+        return;
+      }
+      controls.classList.remove('opacity-40', 'pointer-events-none');
+      title.textContent = `${clip.label} (${formatTimecode(clip.startTime)})`;
+      document.getElementById('clipGainSlider').value = Math.round((clip.gain || 1) * 100);
+      document.getElementById('clipGainVal').textContent = Math.round((clip.gain || 1) * 100) + '%';
+      document.getElementById('clipDurationSlider').value = clip.duration;
+      document.getElementById('clipDurVal').textContent = clip.duration.toFixed(1) + 's';
+      document.getElementById('clipFadeSlider').value = clip.fade || 0.08;
+      document.getElementById('clipFadeVal').textContent = (clip.fade || 0.08).toFixed(2) + 's';
+    }
+
+    function renderInspector() {
+      const vp = document.getElementById('voicePickerSelect');
+      vp.innerHTML = state.voices.map(v => `<option value="${v.id}" ${v.id === state.selectedVoiceId ? 'selected' : ''}>${escapeHtml(v.name)} ${v.isClone ? '★' : ''}</option>`).join('');
+      const selVoice = state.voices.find(v => v.id === state.selectedVoiceId) || state.voices[0];
+      document.getElementById('voiceMetaBadge').textContent = `${selVoice.isClone ? 'Cloned' : 'Preset'} · ${selVoice.lang} · ${selVoice.tone}`;
+
+      const emoWrap = document.getElementById('emotionPillsWrap');
+      emoWrap.innerHTML = EMOTION_PRESETS.map(em => `
+        <button type="button" data-emo-pill="${em}" class="px-2 py-1 rounded-full text-[10px] font-medium border transition ${state.emotion === em ? 'bg-indigo-600 border-indigo-400 text-white' : 'bg-studio-card border-studio-border text-slate-300 hover:border-slate-500'}">${em}</button>
+      `).join('');
+      emoWrap.querySelectorAll('[data-emo-pill]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.emotion = btn.dataset.emoPill;
+          renderInspector();
+        });
+      });
+
+      document.getElementById('noiseABLabel').textContent = state.noiseABMode === 'B' ? 'Clean: B (On)' : 'Orig: A (Raw)';
+      document.getElementById('noiseABBtn').className = state.noiseABMode === 'B'
+        ? 'flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-[11px] font-medium text-emerald-300'
+        : 'flex items-center gap-1 px-2 py-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-[11px] font-medium text-slate-300';
+      updateNormalizedPreview();
+    }
+
+    function updateNormalizedPreview() {
+      const line = state.lines.find(l => l.id === state.selectedLineId) || state.lines[0];
+      document.getElementById('normalizedTextPreview').textContent = line ? normalizeTextForTTS(line.text) : '—';
+    }
+
+    function renderClonedVoiceList() {
+      const list = document.getElementById('clonedVoiceList');
+      list.innerHTML = state.voices.map(v => `
+        <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-studio-card border border-studio-border">
+          <div class="min-w-0">
+            <div class="font-medium text-slate-200 truncate">${escapeHtml(v.name)}</div>
+            <div class="text-[10px] text-studio-muted">${v.lang} · ${v.tone} · ${v.age} · ${v.isClone ? 'Custom Clone' : 'Preset'}</div>
+          </div>
+          ${v.isClone ? `<button type="button" data-del-voice="${v.id}" class="text-rose-400 hover:underline text-[10px]">Delete</button>` : ''}
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-del-voice]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.voices = state.voices.filter(v => v.id !== btn.dataset.delVoice);
+          if (state.selectedVoiceId === btn.dataset.delVoice) state.selectedVoiceId = state.voices[0].id;
+          renderClonedVoiceList();
+          renderInspector();
+        });
+      });
+    }
+
+    function renderDictEntries() {
+      const list = document.getElementById('dictEntriesList');
+      list.innerHTML = state.dictionary.map((d, i) => `
+        <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-lg bg-studio-card border border-studio-border">
+          <div><span class="font-mono text-cyan-300">${escapeHtml(d.word)}</span> <span class="text-slate-500">→</span> <span class="text-slate-200">${escapeHtml(d.replace)}</span></div>
+          <button type="button" data-del-dict="${i}" class="text-rose-400 hover:text-rose-300 text-xs">×</button>
+        </div>
+      `).join('');
+      list.querySelectorAll('[data-del-dict]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.dictionary.splice(Number(btn.dataset.delDict), 1);
+          renderDictEntries();
+          updateNormalizedPreview();
+        });
+      });
+    }
+
+    function renderAll() {
+      applyI18n();
+      renderScriptLines();
+      renderTimeline();
+      renderInspector();
+      updateHistoryButtons();
+    }
+
+    /**********************************************************************
+     * 7. VOICE CLONING: IN-APP RECORDER + REAL SAMPLE QUALITY ANALYZER
+     **********************************************************************/
+    let mediaRecorder = null;
+    let recStream = null;
+    let recChunks = [];
+    let recTimerId = null;
+    let recSeconds = 0;
+    let recAnalyser = null;
+    let recMeterRaf = null;
+    let lastSampleBuffer = null;
+
+    function analyzeAudioBuffer(buf) {
+      const data = buf.getChannelData(0);
+      let clips = 0;
+      let silent = 0;
+      for (let i = 0; i < data.length; i++) {
+        const a = Math.abs(data[i]);
+        if (a >= 0.98) clips++;
+        if (a < 0.015) silent++;
+      }
+      const clipPct = (clips / data.length) * 100;
+      const silPct = (silent / data.length) * 100;
+      document.getElementById('qaDur').textContent = `${buf.duration.toFixed(1)}s`;
+      document.getElementById('qaRate').textContent = `${(buf.sampleRate / 1000).toFixed(1)} kHz`;
+      document.getElementById('qaClip').textContent = `${clipPct.toFixed(2)}%`;
+      document.getElementById('qaSilence').textContent = `${silPct.toFixed(0)}%`;
+      lastSampleBuffer = buf;
+    }
+
+    async function startMicRecording() {
+      try {
+        recStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const ctx = ensureAudioCtx();
+        const src = ctx.createMediaStreamSource(recStream);
+        recAnalyser = ctx.createAnalyser();
+        recAnalyser.fftSize = 256;
+        src.connect(recAnalyser);
+
+        recChunks = [];
+        mediaRecorder = new MediaRecorder(recStream);
+        mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
+        mediaRecorder.onstop = async () => {
+          const blob = new Blob(recChunks, { type: 'audio/webm' });
+          const ab = await blob.arrayBuffer();
+          try {
+            const decoded = await ensureAudioCtx().decodeAudioData(ab);
+            analyzeAudioBuffer(decoded);
+            showToast(state.uiLang === 'bn' ? 'রেকর্ডিং বিশ্লেষণ সম্পন্ন!' : 'Recording analyzed!');
+          } catch (err) {
+            showToast('Audio decode failed');
+          }
+        };
+        mediaRecorder.start();
+        recSeconds = 0;
+        document.getElementById('startRecBtn').disabled = true;
+        document.getElementById('stopRecBtn').disabled = false;
+
+        clearInterval(recTimerId);
+        recTimerId = setInterval(() => {
+          recSeconds++;
+          document.getElementById('recTimer').textContent = formatTimecode(recSeconds).slice(0, 5);
+        }, 1000);
+
+        const meterArr = new Uint8Array(recAnalyser.frequencyBinCount);
+        const drawMeter = () => {
+          if (!mediaRecorder || mediaRecorder.state !== 'recording') return;
+          recAnalyser.getByteFrequencyData(meterArr);
+          const avg = meterArr.reduce((a, b) => a + b, 0) / meterArr.length;
+          const pct = Math.min(100, (avg / 140) * 100);
+          document.getElementById('recMeterBar').style.width = `${pct}%`;
+          document.getElementById('clippingAlert').classList.toggle('hidden', pct < 92);
+          recMeterRaf = requestAnimationFrame(drawMeter);
+        };
+        drawMeter();
+      } catch (err) {
+        showToast(state.uiLang === 'bn' ? 'মাইক্রোফোন পারমিশন পাওয়া যায়নি' : 'Microphone access denied');
+      }
+    }
+
+    function stopMicRecording() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') mediaRecorder.stop();
+      if (recStream) recStream.getTracks().forEach(t => t.stop());
+      clearInterval(recTimerId);
+      cancelAnimationFrame(recMeterRaf);
+      document.getElementById('startRecBtn').disabled = false;
+      document.getElementById('stopRecBtn').disabled = true;
+      document.getElementById('recMeterBar').style.width = '0%';
+    }
+
+    function updateConsentGate() {
+      const ok = document.getElementById('consentCheckbox').checked && document.getElementById('consentPhraseInput').value.trim().length >= 4;
+      document.getElementById('createCloneBtn').disabled = !ok;
+    }
+
+    /**********************************************************************
+     * 8. MODALS, TOASTS & BATCH PROCESSING QUEUE
+     **********************************************************************/
+    let batchCancelFlag = false;
+
+    async function runBatchQueue() {
+      const targets = state.lines.filter(l => l.selected);
+      if (!targets.length) {
+        showToast(state.uiLang === 'bn' ? 'অন্তত একটি লাইন সিলেক্ট করুন' : 'Select at least one line');
+        return;
+      }
+      batchCancelFlag = false;
+      document.getElementById('cancelBatchBtn').classList.remove('hidden');
+      let done = 0;
+      targets.forEach(l => { l.batchStatus = 'queued'; });
+      renderScriptLines();
+
+      for (const line of targets) {
+        if (batchCancelFlag) break;
+        line.batchStatus = 'processing';
+        renderScriptLines();
+        await new Promise(r => setTimeout(r, 450));
+        line.batchStatus = 'done';
+        done++;
+        document.getElementById('batchProgressBar').style.width = `${Math.round((done / targets.length) * 100)}%`;
+        document.getElementById('batchCountLabel').textContent = `${done} / ${targets.length} ${state.uiLang === 'bn' ? 'সম্পন্ন' : 'done'}`;
+        renderScriptLines();
+      }
+      document.getElementById('cancelBatchBtn').classList.add('hidden');
+      showToast(state.uiLang === 'bn' ? 'ব্যাচ কিউ সম্পন্ন!' : 'Batch queue finished!');
+    }
+
+    function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function hideModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function showBackendBanner() { document.getElementById('backendNoticeBanner').classList.remove('hidden'); }
+
+    function showToast(msg) {
+      const box = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'px-3.5 py-2 rounded-xl bg-studio-elevated border border-indigo-500/40 text-xs text-white shadow-xl pointer-events-auto transition-opacity duration-200';
+      el.textContent = msg;
+      box.appendChild(el);
+      setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 220); }, 2500);
+    }
+
+    /**********************************************************************
+     * 9. EVENT WIRING & KEYBOARD SHORTCUTS
+     **********************************************************************/
+    function bindEvents() {
+      // UI Language switcher
+      document.getElementById('uiLangBnBtn').addEventListener('click', () => { state.uiLang = 'bn'; Storage.set('ui_lang', 'bn'); renderAll(); });
+      document.getElementById('uiLangEnBtn').addEventListener('click', () => { state.uiLang = 'en'; Storage.set('ui_lang', 'en'); renderAll(); });
+
+      // Mode switcher
+      document.getElementById('modeNormalBtn').addEventListener('click', () => { state.mode = 'normal'; renderAll(); });
+      document.getElementById('modeBatchBtn').addEventListener('click', () => { state.mode = 'batch'; renderAll(); });
+
+      // TTS Language
+      document.getElementById('ttsLangSelect').addEventListener('change', (e) => {
+        state.ttsLang = e.target.value;
+        updateNormalizedPreview();
+      });
+
+      // Undo / Redo
+      document.getElementById('undoBtn').addEventListener('click', undo);
+      document.getElementById('redoBtn').addEventListener('click', redo);
+
+      // Mobile Tab Switcher
+      document.querySelectorAll('.mobile-tab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const target = btn.dataset.mobileTab;
+          document.querySelectorAll('.mobile-tab-btn').forEach(b => {
+            b.className = 'mobile-tab-btn flex-1 py-2 text-xs font-medium text-slate-400 border-b-2 border-transparent';
+          });
+          btn.className = 'mobile-tab-btn flex-1 py-2 text-xs font-medium text-indigo-400 border-b-2 border-indigo-500';
+          document.getElementById('panelScript').classList.toggle('hidden', target !== 'script');
+          document.getElementById('panelTimeline').classList.toggle('hidden', target !== 'timeline');
+          document.getElementById('panelTimeline').classList.toggle('flex', target === 'timeline');
+          document.getElementById('panelInspector').classList.toggle('hidden', target !== 'inspector');
+          document.getElementById('panelInspector').classList.toggle('flex', target === 'inspector');
+        });
+      });
+
+      // Insert quick tags
+      document.querySelectorAll('[data-insert-tag]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const line = state.lines.find(l => l.id === state.selectedLineId) || state.lines[0];
+          if (!line) return;
+          pushHistory();
+          line.text = line.text.trim() + ' ' + btn.dataset.insertTag;
+          renderScriptLines();
+          updateNormalizedPreview();
+        });
+      });
+
+      // Add line
+      document.getElementById('addLineBtn').addEventListener('click', () => {
+        pushHistory();
+        const lastEnd = state.clips.reduce((m, c) => Math.max(m, c.startTime + c.duration), 0);
+        const id = 'line_' + Date.now();
+        const cid = 'clip_' + Date.now();
+        const tr = state.tracks.find(t => t.type === 'voice') || state.tracks[0];
+        state.lines.push({ id, trackId: tr.id, scene: 'Scene ' + (state.lines.length + 1), text: '[neutral] নতুন সংলাপ লিখুন...', startTime: lastEnd + 0.2, duration: 3.5, selected: true, batchStatus: 'idle' });
+        state.clips.push({ id: cid, trackId: tr.id, lineId: id, label: 'নতুন সংলাপ', text: 'নতুন সংলাপ লিখুন...', startTime: lastEnd + 0.2, duration: 3.5, gain: 1.0, fade: 0.08, seed: Math.floor(Math.random() * 80) + 10, kind: 'voice' });
+        state.selectedLineId = id;
+        state.selectedClipId = cid;
+        renderAll();
+      });
+
+      // Add track
+      document.getElementById('addTrackBtn').addEventListener('click', () => {
+        pushHistory();
+        const colors = ['#A855F7', '#EC4899', '#14B8A6', '#F97316'];
+        const c = colors[state.tracks.length % colors.length];
+        state.tracks.push({ id: 'tr_' + Date.now(), name: `Character ${state.tracks.length + 1}`, type: 'voice', color: c, voiceId: state.selectedVoiceId, mute: false, solo: false, volume: 95, pan: 0, locked: false });
+        renderAll();
+      });
+
+      // Batch controls
+      document.getElementById('batchSelectAllBtn').addEventListener('click', () => {
+        const allSel = state.lines.every(l => l.selected);
+        state.lines.forEach(l => l.selected = !allSel);
+        renderScriptLines();
+      });
+      document.getElementById('runBatchBtn').addEventListener('click', runBatchQueue);
+      document.getElementById('cancelBatchBtn').addEventListener('click', () => { batchCancelFlag = true; });
+
+      // Assistant drawer
+      document.getElementById('toggleAssistantBtn').addEventListener('click', () => {
+        const dr = document.getElementById('assistantDrawer');
+        dr.classList.toggle('hidden');
+        document.getElementById('assistantChevron').classList.toggle('rotate-180');
+      });
+      document.querySelectorAll('[data-ai-action]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const line = state.lines.find(l => l.id === state.selectedLineId) || state.lines[0];
+          if (!line) return;
+          pushHistory();
+          const act = btn.dataset.aiAction;
+          if (act === 'autoDirect') line.text = '[storytelling] ' + stripEmotionTags(line.text) + ' [pause: 0.4s]';
+          if (act === 'banglish') line.text = convertBasicBanglish(line.text);
+          if (act === 'expandNums') line.text = normalizeTextForTTS(line.text);
+          renderScriptLines();
+          updateNormalizedPreview();
+        });
+      });
+      document.getElementById('assistantSendBtn').addEventListener('click', () => {
+        const q = document.getElementById('assistantPromptInput').value.trim();
+        if (!q) return;
+        const box = document.getElementById('assistantReplyBox');
+        box.classList.remove('hidden');
+        box.textContent = BackendAPI.isConfigured()
+          ? `Connected backend ready. Sending direction prompt: "${q}"`
+          : `লোকালাইজড সাজেশন: "${q}" — নাটকীয়তা বাড়াতে লাইনের শুরুতে [whispering] এবং গুরুত্বপূর্ণ শব্দের আগে [pause: 0.4s] ব্যবহার করুন।`;
+      });
+
+      // Transport
+      document.getElementById('playPauseBtn').addEventListener('click', () => isPlaying ? stopPlayback() : startPlayback());
+      document.getElementById('stopBtn').addEventListener('click', () => { stopPlayback(); playheadTime = 0; updatePlayheadUI(); });
+      document.getElementById('loopBtn').addEventListener('click', (e) => {
+        state.loop = !state.loop;
+        e.currentTarget.classList.toggle('text-cyan-400', state.loop);
+        e.currentTarget.classList.toggle('border-cyan-500/40', state.loop);
+      });
+
+      // Ruler scrubbing
+      document.getElementById('timelineRuler').addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = Math.max(0, e.clientX - rect.left);
+        playheadTime = Math.min(getTotalDuration(), x / state.zoom);
+        if (isPlaying) startPlayback();
+        else updatePlayheadUI();
+      });
+
+      // Split Clip at playhead
+      document.getElementById('splitClipBtn').addEventListener('click', splitSelectedClip);
+      document.getElementById('deleteClipBtn').addEventListener('click', () => {
+        if (!state.selectedClipId) return;
+        pushHistory();
+        state.clips = state.clips.filter(c => c.id !== state.selectedClipId);
+        state.selectedClipId = state.clips[0]?.id || null;
+        renderTimeline();
+      });
+
+      // Noise A/B Toggle
+      document.getElementById('noiseABBtn').addEventListener('click', () => {
+        state.noiseABMode = state.noiseABMode === 'B' ? 'A' : 'B';
+        renderInspector();
+        showToast(state.noiseABMode === 'B' ? 'Noise Cleanup ON (B)' : 'Original Raw Audio (A)');
+      });
+
+      // Snap & Zoom
+      document.getElementById('snapToggleBtn').addEventListener('click', (e) => {
+        state.snapToGrid = !state.snapToGrid;
+        e.currentTarget.classList.toggle('bg-indigo-500/20', state.snapToGrid);
+      });
+      document.getElementById('zoomSlider').addEventListener('input', (e) => { state.zoom = Number(e.target.value); renderTimeline(); });
+
+      // Selected clip trim controls
+      document.getElementById('clipGainSlider').addEventListener('input', (e) => {
+        const c = state.clips.find(x => x.id === state.selectedClipId);
+        if (c) { c.gain = Number(e.target.value) / 100; document.getElementById('clipGainVal').textContent = e.target.value + '%'; }
+      });
+      document.getElementById('clipDurationSlider').addEventListener('input', (e) => {
+        const c = state.clips.find(x => x.id === state.selectedClipId);
+        if (c) { c.duration = Number(e.target.value); document.getElementById('clipDurVal').textContent = c.duration.toFixed(1) + 's'; renderTimeline(); }
+      });
+      document.getElementById('clipFadeSlider').addEventListener('input', (e) => {
+        const c = state.clips.find(x => x.id === state.selectedClipId);
+        if (c) { c.fade = Number(e.target.value); document.getElementById('clipFadeVal').textContent = c.fade.toFixed(2) + 's'; }
+      });
+
+      // Real Audio File Import onto Timeline
+      document.getElementById('importAudioInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        try {
+          const ab = await file.arrayBuffer();
+          const decoded = await ensureAudioCtx().decodeAudioData(ab);
+          pushHistory();
+          const id = 'clip_imp_' + Date.now();
+          customAudioBuffers.set(id, decoded);
+          const tr = state.tracks[0];
+          state.clips.push({ id, trackId: tr.id, lineId: null, label: file.name, text: '', startTime: playheadTime, duration: Math.min(25, decoded.duration), gain: 1.0, fade: 0.05, seed: 42, kind: 'voice' });
+          state.selectedClipId = id;
+          renderTimeline();
+          showToast(state.uiLang === 'bn' ? 'অডিও টাইমলাইনে যুক্ত হয়েছে!' : 'Audio imported to timeline!');
+        } catch (err) {
+          showToast('Could not decode audio file');
+        }
+        e.target.value = '';
+      });
+
+      // Inspector controls
+      document.getElementById('voicePickerSelect').addEventListener('change', (e) => { state.selectedVoiceId = e.target.value; renderInspector(); });
+      document.getElementById('speedSlider').addEventListener('input', (e) => { state.speed = Number(e.target.value); document.getElementById('speedVal').textContent = state.speed.toFixed(2) + 'x'; });
+      document.getElementById('pitchSlider').addEventListener('input', (e) => { state.pitch = Number(e.target.value); document.getElementById('pitchVal').textContent = (state.pitch > 0 ? '+' : '') + state.pitch + ' st'; });
+      document.getElementById('formantSlider').addEventListener('input', (e) => { state.formant = Number(e.target.value); document.getElementById('formantVal').textContent = state.formant; });
+      document.querySelectorAll('[data-formant-preset]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const map = { default: [0, 0], child: [5, 70], thinner: [2, 45], thicker: [-2, -45], adult: [0, -15], villain: [-6, -85] };
+          const [p, f] = map[btn.dataset.formantPreset] || [0, 0];
+          state.pitch = p; state.formant = f;
+          document.getElementById('pitchSlider').value = p;
+          document.getElementById('pitchVal').textContent = (p > 0 ? '+' : '') + p + ' st';
+          document.getElementById('formantSlider').value = f;
+          document.getElementById('formantVal').textContent = f;
+        });
+      });
+      document.getElementById('stabilitySlider').addEventListener('input', (e) => { state.stability = Number(e.target.value); document.getElementById('stabilityVal').textContent = state.stability + '%'; });
+      document.getElementById('styleExagSlider').addEventListener('input', (e) => { state.styleExag = Number(e.target.value); document.getElementById('styleExagVal').textContent = state.styleExag + '%'; });
+      document.getElementById('noiseEnableToggle').addEventListener('change', (e) => { state.noiseEnabled = e.target.checked; });
+      document.getElementById('noiseStrengthSlider').addEventListener('input', (e) => { state.noiseStrength = Number(e.target.value); document.getElementById('noiseStrengthVal').textContent = state.noiseStrength + '%'; });
+      document.getElementById('deReverbToggle').addEventListener('change', (e) => { state.deReverb = e.target.checked; });
+      document.getElementById('loudnessSelect').addEventListener('change', (e) => { state.loudnessTarget = e.target.value; });
+      document.getElementById('masterVolSlider').addEventListener('input', (e) => { state.masterVolume = Number(e.target.value); document.getElementById('masterVolVal').textContent = state.masterVolume + '%'; });
+
+      // Modals open/close
+      document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => hideModal(btn.dataset.closeModal)));
+      document.getElementById('openSettingsBtn').addEventListener('click', () => {
+        document.getElementById('hfUrlInput').value = Storage.get('hf_backend_url', '');
+        document.getElementById('hfTestStatus').textContent = '';
+        showModal('settingsModal');
+      });
+      document.getElementById('bannerGoSettingsBtn').addEventListener('click', () => { hideModal('exportModal'); showModal('settingsModal'); });
+      document.getElementById('bannerCloseBtn').addEventListener('click', () => document.getElementById('backendNoticeBanner').classList.add('hidden'));
+
+      document.getElementById('saveHfUrlBtn').addEventListener('click', () => {
+        const raw = document.getElementById('hfUrlInput').value;
+        const norm = normalizeBackendUrl(raw);
+        if (raw.trim() && !norm) {
+          document.getElementById('hfTestStatus').innerHTML = '<span class="text-rose-400">Invalid URL (must start with http:// or https://)</span>';
+          return;
+        }
+        if (norm) Storage.set('hf_backend_url', norm);
+        else Storage.remove('hf_backend_url');
+        document.getElementById('hfUrlInput').value = norm;
+        document.getElementById('hfTestStatus').innerHTML = `<span class="text-emerald-400">Saved: ${escapeHtml(norm || 'Cleared')}</span>`;
+        document.getElementById('backendNoticeBanner').classList.add('hidden');
+        applyI18n();
+      });
+      document.getElementById('resetHfUrlBtn').addEventListener('click', () => {
+        Storage.remove('hf_backend_url');
+        document.getElementById('hfUrlInput').value = '';
+        document.getElementById('hfTestStatus').innerHTML = '<span class="text-amber-300">Cleared from localStorage</span>';
+        applyI18n();
+      });
+      document.getElementById('testHfUrlBtn').addEventListener('click', async () => {
+        const statusEl = document.getElementById('hfTestStatus');
+        statusEl.innerHTML = '<span class="text-cyan-300">Testing connection...</span>';
+        const res = await BackendAPI.testConnection(document.getElementById('hfUrlInput').value);
+        const cls = res.status === 'connected' ? 'text-emerald-400' : (res.status === 'invalid' ? 'text-rose-400' : 'text-amber-300');
+        statusEl.innerHTML = `<span class="${cls}">${escapeHtml(res.message)}</span>`;
+      });
+
+      // Voice Cloning modal
+      const openClone = () => {
+        document.getElementById('guidedReadingText').textContent = GUIDED_PROMPTS[document.getElementById('clonePromptLang').value];
+        renderClonedVoiceList();
+        showModal('cloneModal');
+      };
+      document.getElementById('openCloneModalBtn').addEventListener('click', openClone);
+      document.getElementById('openCloneFromBarBtn').addEventListener('click', openClone);
+      document.getElementById('clonePromptLang').addEventListener('change', (e) => {
+        document.getElementById('guidedReadingText').textContent = GUIDED_PROMPTS[e.target.value];
+      });
+      document.getElementById('startRecBtn').addEventListener('click', startMicRecording);
+      document.getElementById('stopRecBtn').addEventListener('click', stopMicRecording);
+      document.getElementById('cloneFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        document.getElementById('cloneFileName').textContent = file.name;
+        try {
+          const decoded = await ensureAudioCtx().decodeAudioData(await file.arrayBuffer());
+          analyzeAudioBuffer(decoded);
+        } catch (err) {
+          showToast('Unsupported audio file');
+        }
+      });
+      document.getElementById('consentCheckbox').addEventListener('change', updateConsentGate);
+      document.getElementById('consentPhraseInput').addEventListener('input', updateConsentGate);
+      document.getElementById('createCloneBtn').addEventListener('click', () => {
+        const name = document.getElementById('cloneVoiceName').value.trim() || ('Custom Clone ' + (state.voices.length + 1));
+        const newId = 'v_clone_' + Date.now();
+        state.voices.push({
+          id: newId,
+          name,
+          lang: state.ttsLang,
+          gender: 'Custom',
+          tone: document.getElementById('cloneVoiceTone').value,
+          age: document.getElementById('cloneVoiceAge').value,
+          isClone: true,
+          baseFreq: 175
+        });
+        state.selectedVoiceId = newId;
+        renderClonedVoiceList();
+        renderInspector();
+        document.getElementById('cloneVoiceName').value = '';
+        if (!BackendAPI.isConfigured()) showBackendBanner();
+        showToast(state.uiLang === 'bn' ? `"${name}" ভয়েস লাইব্রেরিতে যুক্ত হয়েছে!` : `Added "${name}" to library!`);
+      });
+
+      // Dictionary modal
+      const openDict = () => { renderDictEntries(); showModal('dictModal'); };
+      document.getElementById('openDictBtn').addEventListener('click', openDict);
+      document.getElementById('openDictBtn2').addEventListener('click', openDict);
+      document.getElementById('addDictEntryBtn').addEventListener('click', () => {
+        const w = document.getElementById('dictWordInput').value.trim();
+        const r = document.getElementById('dictReplaceInput').value.trim();
+        if (!w || !r) return;
+        state.dictionary.push({ word: w, replace: r });
+        document.getElementById('dictWordInput').value = '';
+        document.getElementById('dictReplaceInput').value = '';
+        renderDictEntries();
+        updateNormalizedPreview();
+      });
+
+      // Export modal
+      document.getElementById('openExportBtn').addEventListener('click', () => showModal('exportModal'));
+      document.getElementById('doExportWavBtn').addEventListener('click', () => {
+        const sr = document.getElementById('exportFormatSelect').value === 'wav-48' ? 48000 : 44100;
+        exportMixToWav(sr);
+      });
+      document.getElementById('doExportSrtBtn').addEventListener('click', exportSrtCaptions);
+      document.getElementById('doExportJsonBtn').addEventListener('click', () => {
+        downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), 'voiceover-project.json');
+      });
+
+      // Tap-friendly tooltips on mobile
+      document.querySelectorAll('.info-tip-wrap').forEach(wrap => {
+        wrap.addEventListener('click', (e) => {
+          e.stopPropagation();
+          wrap.classList.toggle('open');
+        });
+      });
+      document.addEventListener('click', () => document.querySelectorAll('.info-tip-wrap.open').forEach(w => w.classList.remove('open')));
+
+      // Keyboard shortcuts (ignored while typing inside inputs/textareas)
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+        if (e.code === 'Space') { e.preventDefault(); isPlaying ? stopPlayback() : startPlayback(); }
+        else if (e.key.toLowerCase() === 's' && !e.metaKey && !e.ctrlKey) { e.preventDefault(); splitSelectedClip(); }
+        else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
+        else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') { e.preventDefault(); redo(); }
+        else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'e') { e.preventDefault(); showModal('exportModal'); }
+      });
+    }
+
+    function splitSelectedClip() {
+      const clip = state.clips.find(c => c.id === state.selectedClipId);
+      if (!clip) return;
+      const t = playheadTime;
+      if (t <= clip.startTime + 0.3 || t >= clip.startTime + clip.duration - 0.3) {
+        showToast(state.uiLang === 'bn' ? 'প্লে-হেড ক্লিপের মাঝখানে রাখুন' : 'Place playhead inside the selected clip');
+        return;
+      }
+      pushHistory();
+      const firstDur = t - clip.startTime;
+      const secondDur = clip.duration - firstDur;
+      clip.duration = Number(firstDur.toFixed(2));
+      const newClip = {
+        ...clip,
+        id: 'clip_' + Date.now(),
+        lineId: null,
+        label: clip.label + ' (Part 2)',
+        startTime: Number(t.toFixed(2)),
+        duration: Number(secondDur.toFixed(2))
+      };
+      state.clips.push(newClip);
+      state.selectedClipId = newClip.id;
+      renderTimeline();
+      showToast(state.uiLang === 'bn' ? 'ক্লিপ স্প্লিট করা হয়েছে' : 'Clip split at playhead');
+    }
+
+    // Boot
+    renderAll();
+    bindEvents();
+  </script>
+</body>
+</html>
