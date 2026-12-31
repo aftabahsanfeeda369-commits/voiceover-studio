@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta name="app-version" content="1.2.0" />
+  <meta name="app-version" content="1.2.1" />
   <title>2D Animation AI Voiceover Studio</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -193,7 +193,7 @@
         <div class="flex items-center gap-1.5 px-1.5 text-[10px] text-studio-muted">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
           <span id="saveStatusText" data-i18n="savedLocal">ব্রাউজারে সংরক্ষিত</span>
-          <span id="appVersionBadge" class="ml-1 px-1.5 py-0.2 rounded bg-studio-card border border-studio-border text-[9px] font-mono text-cyan-300">v1.2.0</span>
+          <span id="appVersionBadge" class="ml-1 px-1.5 py-0.2 rounded bg-studio-card border border-studio-border text-[9px] font-mono text-cyan-300">v1.2.1</span>
         </div>
       </div>
     </div>
@@ -504,6 +504,7 @@
         </div>
         <label class="block text-[10px] text-studio-muted" data-i18n="myVoiceLabel">আমার গলা</label>
         <select id="voicePickerSelect" class="w-full bg-studio-card border border-studio-border rounded-lg px-2.5 py-2 text-xs text-slate-100 outline-none focus:border-studio-accent"></select>
+        <button id="generateVoiceBtn" type="button" class="w-full py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white" data-i18n="generateVoice">ভয়েস তৈরি করুন</button>
         <button id="openCloneModalBtn" type="button" class="w-full text-[11px] font-medium px-2 py-1.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300" data-i18n="cloneNewVoice">+ গলার নমুনা যোগ করুন</button>
       </section>
 
@@ -878,7 +879,7 @@
      **********************************************************************/
     const I18N = {
       bn: {
-        characterLabel: 'চরিত্র (ট্র্যাক)', female: 'নারী', male: 'পুরুষ', myVoiceLabel: 'আমার গলা',
+        generateVoice: 'ভয়েস তৈরি করুন', characterLabel: 'চরিত্র (ট্র্যাক)', female: 'নারী', male: 'পুরুষ', myVoiceLabel: 'আমার গলা',
         savedLocal: 'ব্রাউজারে সংরক্ষিত',
         normalMode: 'নরমাল',
         batchMode: 'ব্যাচ',
@@ -957,7 +958,7 @@
         exportProjectJson: 'প্রজেক্ট JSON ব্যাকআপ ডাউনলোড'
       },
       en: {
-        characterLabel: 'Character (track)', female: 'Female', male: 'Male', myVoiceLabel: 'My voice',
+        generateVoice: 'Generate voice', characterLabel: 'Character (track)', female: 'Female', male: 'Male', myVoiceLabel: 'My voice',
         savedLocal: 'Saved locally',
         normalMode: 'Normal',
         batchMode: 'Batch',
@@ -1239,7 +1240,8 @@
           const res = await fetch(url + '/health', { signal: ctrl.signal });
           if (!res.ok) return { status: 'unreachable', message: `/health → ${res.status}` };
           const info = await res.json();
-          return { status: 'connected', message: `Connected${info.device ? ' · ' + info.device : ''}` };
+          if (info.ok !== true) return { status: 'unreachable', message: '/health ঠিক উত্তর দেয়নি' };
+          return { status: 'connected', message: 'Connected' };
         } catch (err) {
           return { status: 'unreachable', message: 'Unreachable (Colab বন্ধ, ভুল লিংক বা CORS)' };
         } finally {
@@ -1268,6 +1270,16 @@
             throw err;
           }
           return await res.blob();
+        } catch (err) {
+          if (err.status) throw err;
+          // ব্যাকএন্ডের 500 উত্তরে CORS হেডার থাকে না, তাই ব্রাউজার শুধু "network error" দেখে
+          const alive = err.name !== 'AbortError' && (await this.testConnection()).status === 'connected';
+          const bn = state.uiLang === 'bn';
+          const out = new Error(err.name === 'AbortError' ? (bn ? 'সময় শেষ' : 'timed out')
+            : alive ? (bn ? 'সার্ভারে ত্রুটি, Colab-এর লেখা দেখুন' : 'server error, check the Colab output')
+            : (bn ? 'Colab-এ পৌঁছানো যাচ্ছে না' : 'cannot reach Colab'));
+          if (alive || err.name === 'AbortError') out.status = 500;
+          throw out;
         } finally {
           clearTimeout(timer);
         }
@@ -2230,9 +2242,10 @@
     /**********************************************************************
      * 6B. আসল ভয়েস (/tts), নয়েজ ক্লিনিং (/denoise)
      **********************************************************************/
-    const TAG_EMOTION = { angry: 'Anger', happy: 'Happy', excited: 'Happy', calm: 'Neutral', neutral: 'Neutral', sad: 'Sad',
-      storytelling: 'Narration', dramatic: 'Narration', whispering: 'Whisper', whisper: 'Whisper', energetic: 'Happy',
-      'news anchor': 'News', conversational: 'Conversation', fear: 'Fear', surprise: 'Surprise' };
+    // ব্যাকএন্ড "{emotion} tone" লেখে, তাই ছোট হাতের বিশেষণ
+    const TAG_EMOTION = { angry: 'angry', happy: 'happy', excited: 'happy', energetic: 'happy', calm: 'calm', neutral: 'neutral', sad: 'sad',
+      storytelling: 'narration', dramatic: 'dramatic', whispering: 'whispering', whisper: 'whispering',
+      'news anchor': 'news reading', conversational: 'conversational', fear: 'fearful', surprise: 'surprised' };
     const refCache = new Map(); // voiceId -> base64 WAV
     let denoiseBusy = false;
 
@@ -2240,16 +2253,35 @@
       const track = state.tracks.find(t => t.id === line.trackId) || state.tracks[0];
       const tags = [...line.text.matchAll(/\[([^\]]+)\]/g)].map(m => m[1].trim().toLowerCase());
       const tag = tags.find(t => TAG_EMOTION[t]);
-      // [pause: Xs] রেখে বাকি অংশ স্বাভাবিক করা
-      const text = line.text.split(/(\[pause:\s*[\d.]+\s*s?\])/i)
-        .map((part, i) => i % 2 ? part : normalizeTextForTTS(part)).join(' ').replace(/\s+/g, ' ').trim();
+      const lang = state.ttsLang.split('-')[0];
       return {
-        text,
-        lang: state.ttsLang.split('-')[0],
+        segments: speechSegments(line.text, lang),
+        lang,
         male: Boolean(track.male),
-        emotion: tag ? TAG_EMOTION[tag] : (TAG_EMOTION[state.emotion.toLowerCase()] || 'Neutral'),
+        emotion: tag ? TAG_EMOTION[tag] : (TAG_EMOTION[state.emotion.toLowerCase()] || 'neutral'),
         voiceId: track.myVoiceId || ''
       };
+    }
+
+    // ব্যাকএন্ড [pause] বোঝে না: লেখা ভাগ করে বিরতি অ্যাপেই বসানো হয়।
+    // ব্যাকএন্ড প্রতিটি '.'-এ বাক্য ভাঙে, তাই "..." ও দশমিক আগে ঠিক করা হয়।
+    function speechSegments(raw, lang) {
+      const point = { bn: 'দশমিক', hi: 'दशमलव', en: 'point' }[lang] || 'point';
+      const out = [];
+      raw.split(/\[pause:\s*([\d.]+)\s*s?\]/i).forEach((part, i) => {
+        if (i % 2) {
+          const sec = Math.min(5, parseFloat(part) || 0);
+          if (sec) out.push({ pause: sec });
+          return;
+        }
+        const text = normalizeTextForTTS(part)
+          .replace(/(\p{Nd})\.(?=\p{Nd})/gu, `$1 ${point} `)
+          .replace(/…/g, '.')
+          .replace(/([।.!?])(?:\s*[।.!?])+/g, '$1')
+          .trim();
+        if (/[\p{L}\p{N}]/u.test(text)) out.push({ text });
+      });
+      return out;
     }
 
     function lineNeedsAudio(line) {
@@ -2293,6 +2325,34 @@
       return id;
     }
 
+    let ttsChain = Promise.resolve(); // একবারে একটি /tts (GPU একটাই)
+    function inTurn(fn) {
+      const next = ttsChain.then(fn);
+      ttsChain = next.catch(() => {});
+      return next;
+    }
+
+    // প্রতিটি অংশ /tts থেকে এনে মাঝে নীরবতা বসিয়ে একটি WAV
+    async function fetchSpeech({ segments, voiceId, ...base }) {
+      if (voiceId) base.ref = await referenceBase64(voiceId);
+      const parts = [];
+      for (const seg of segments) {
+        if (seg.pause) { parts.push(seg); continue; }
+        const blob = await BackendAPI.request('/tts', { text: seg.text, ...base });
+        parts.push({ blob, buffer: await ensureAudioCtx().decodeAudioData(await blob.arrayBuffer()) });
+      }
+      if (parts.length === 1) return parts[0];
+      const sr = parts.find(p => p.buffer).buffer.sampleRate;
+      const lengths = parts.map(p => p.buffer ? p.buffer.length : Math.round(p.pause * sr));
+      const buffer = ensureAudioCtx().createBuffer(1, lengths.reduce((a, b) => a + b, 0), sr);
+      let at = 0;
+      parts.forEach((p, i) => {
+        if (p.buffer) buffer.getChannelData(0).set(p.buffer.getChannelData(0), at);
+        at += lengths[i];
+      });
+      return { blob: audioBufferToWavBlob(buffer), buffer };
+    }
+
     const generating = new Set();
     let lastError = null;
 
@@ -2300,17 +2360,14 @@
       let line = state.lines.find(l => l.id === lineId);
       if (!line || generating.has(lineId)) return false;
       const params = ttsParams(line);
-      if (!params.text.replace(/\[[^\]]*\]/g, '').trim()) { showToast(state.uiLang === 'bn' ? 'লাইনটি খালি' : 'Line is empty'); return false; }
+      if (!params.segments.some(s => s.text)) { showToast(state.uiLang === 'bn' ? 'লাইনটি খালি' : 'Line is empty'); return false; }
       generating.add(lineId);
       line.batchStatus = 'processing';
       renderScriptLines();
       lastError = null;
       try {
         if (!BackendAPI.isConfigured()) { showBackendBanner(); throw new Error('NO_BACKEND_URL'); }
-        const { voiceId, ...body } = params;
-        if (voiceId) body.ref = await referenceBase64(voiceId);
-        const blob = await BackendAPI.request('/tts', body);
-        const buffer = await ensureAudioCtx().decodeAudioData(await blob.arrayBuffer());
+        const { blob, buffer } = await inTurn(() => fetchSpeech({ ...params }));
         const audioId = await storeAudio(blob, buffer);
         line = state.lines.find(l => l.id === lineId);
         if (!line) return false; // অপেক্ষার সময় মুছে ফেলা হয়েছে
@@ -2810,6 +2867,16 @@
       });
 
       // Inspector controls
+      document.getElementById('generateVoiceBtn').addEventListener('click', async () => {
+        ensureAudioCtx();
+        const line = state.lines.find(l => l.id === state.selectedLineId) || state.lines[0];
+        if (!line) { showToast(state.uiLang === 'bn' ? 'আগে একটি লাইন যোগ করুন' : 'Add a line first'); return; }
+        if (!(await generateLine(line.id))) return;
+        const clip = state.clips.find(c => c.lineId === line.id);
+        state.selectedClipId = clip.id;
+        startPlayback(clip.id);
+        renderTimeline();
+      });
       const currentTrack = () => state.tracks.find(t => t.id === document.getElementById('trackPickerSelect').value);
       const setTrack = (patch) => { const t = currentTrack(); if (!t) return; pushHistory(); Object.assign(t, patch); renderAll(); };
       document.getElementById('trackPickerSelect').addEventListener('change', (e) => { state.selectedTrackId = e.target.value; renderAll(); });
