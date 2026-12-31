@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="app-version" content="1.2.0" />
   <title>2D Animation AI Voiceover Studio</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -192,6 +193,7 @@
         <div class="flex items-center gap-1.5 px-1.5 text-[10px] text-studio-muted">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 inline-block"></span>
           <span id="saveStatusText" data-i18n="savedLocal">ব্রাউজারে সংরক্ষিত</span>
+          <span id="appVersionBadge" class="ml-1 px-1.5 py-0.2 rounded bg-studio-card border border-studio-border text-[9px] font-mono text-cyan-300">v1.2.0</span>
         </div>
       </div>
     </div>
@@ -250,6 +252,18 @@
       </button>
     </div>
   </header>
+
+  <!-- APP UPDATE BANNER (In-HTML Version Check) -->
+  <div id="updateNoticeBanner" class="hidden flex-none bg-emerald-500/15 border-b border-emerald-500/40 px-4 py-1.5 flex items-center justify-between gap-2 text-xs text-emerald-100">
+    <div class="flex items-center gap-2 min-w-0">
+      <i data-lucide="arrow-up-circle" class="w-4 h-4 flex-none text-emerald-400"></i>
+      <span id="updateNoticeText" class="truncate">নতুন আপডেট পাওয়া গেছে!</span>
+    </div>
+    <div class="flex items-center gap-2 flex-none">
+      <button id="applyUpdateBtn" type="button" class="px-2.5 py-0.5 rounded bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-semibold">আপডেট করুন</button>
+      <button id="dismissUpdateBtn" type="button" class="text-emerald-300 hover:text-white"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+    </div>
+  </div>
 
   <!-- BACKEND NOTICE BANNER (shown when user clicks remote action without HF URL) -->
   <div id="backendNoticeBanner" class="hidden flex-none bg-amber-500/10 border-b border-amber-500/30 px-4 py-1.5 flex items-center justify-between gap-2 text-xs text-amber-200">
@@ -479,20 +493,18 @@
     <!-- RIGHT PANEL: VOICE, CLONING, ENHANCEMENT & INSPECTOR -->
     <aside id="panelInspector" class="hidden lg:flex flex-col min-h-0 border-l border-studio-border bg-studio-panel overflow-y-auto p-3 space-y-4">
 
-      <!-- Voice Picker & Clone Button -->
+      <!-- Voice & My Own Voice -->
       <section class="space-y-2">
-        <div class="flex items-center justify-between">
-          <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300" data-i18n="voiceSection">ভয়েস ও ক্লোনিং</h3>
-          <button id="openCloneModalBtn" type="button" class="text-[11px] font-medium px-2 py-1 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300 flex items-center gap-1">
-            <i data-lucide="mic-2" class="w-3 h-3"></i>
-            <span data-i18n="cloneNewVoice">ক্লোন করুন</span>
-          </button>
+        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-300" data-i18n="voiceSection">ভয়েস ও আমার গলা</h3>
+        <label class="block text-[10px] text-studio-muted" data-i18n="characterLabel">চরিত্র (ট্র্যাক)</label>
+        <select id="trackPickerSelect" class="w-full bg-studio-card border border-studio-border rounded-lg px-2.5 py-2 text-xs text-slate-100 outline-none"></select>
+        <div class="grid grid-cols-2 gap-1.5">
+          <button id="genderFemaleBtn" type="button" data-i18n="female">নারী</button>
+          <button id="genderMaleBtn" type="button" data-i18n="male">পুরুষ</button>
         </div>
+        <label class="block text-[10px] text-studio-muted" data-i18n="myVoiceLabel">আমার গলা</label>
         <select id="voicePickerSelect" class="w-full bg-studio-card border border-studio-border rounded-lg px-2.5 py-2 text-xs text-slate-100 outline-none focus:border-studio-accent"></select>
-        <div class="flex items-center gap-1.5 text-[10px] text-studio-muted">
-          <span id="voiceMetaBadge" class="px-1.5 py-0.5 rounded bg-studio-card border border-studio-border text-slate-300">Preset</span>
-          <span id="browserTtsCountText"></span>
-        </div>
+        <button id="openCloneModalBtn" type="button" class="w-full text-[11px] font-medium px-2 py-1.5 rounded-md bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-rose-300" data-i18n="cloneNewVoice">+ গলার নমুনা যোগ করুন</button>
       </section>
 
       <!-- Emotion / Style Presets -->
@@ -561,7 +573,7 @@
         </div>
 
         <!-- Stability -->
-        <div class="space-y-1">
+        <div class="space-y-1 opacity-40">
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1 text-slate-300">
               <span data-i18n="stabilityLabel">স্ট্যাবিলিটি</span>
@@ -572,11 +584,11 @@
             </span>
             <span id="stabilityVal" class="font-mono text-cyan-300 text-[11px]">60%</span>
           </div>
-          <input id="stabilitySlider" type="range" min="0" max="100" value="60" class="studio-slider w-full" />
+          <input id="stabilitySlider" disabled title="Indic Parler-TTS-এ এই কন্ট্রোল নেই" type="range" min="0" max="100" value="60" class="studio-slider w-full" />
         </div>
 
         <!-- Style Exaggeration -->
-        <div class="space-y-1">
+        <div class="space-y-1 opacity-40">
           <div class="flex items-center justify-between text-xs">
             <span class="flex items-center gap-1 text-slate-300">
               <span data-i18n="styleExagLabel">স্টাইল এক্সাজারেশন</span>
@@ -587,7 +599,7 @@
             </span>
             <span id="styleExagVal" class="font-mono text-cyan-300 text-[11px]">35%</span>
           </div>
-          <input id="styleExagSlider" type="range" min="0" max="100" value="35" class="studio-slider w-full" />
+          <input id="styleExagSlider" disabled title="Indic Parler-TTS-এ এই কন্ট্রোল নেই" type="range" min="0" max="100" value="35" class="studio-slider w-full" />
         </div>
       </section>
 
@@ -662,27 +674,19 @@
         <div class="space-y-1.5">
           <label class="font-semibold text-slate-200 block" data-i18n="hfUrlLabel">কাস্টম Hugging Face ব্যাকএন্ড API URL</label>
           <p class="text-[11px] text-studio-muted" data-i18n="hfUrlDesc">আপনার Hugging Face Space অথবা FastAPI/Gradio এন্ডপয়েন্ট দিন। এটি লোকালস্টোরেজে (hf_backend_url) সংরক্ষিত থাকবে এবং কখনো কোডে হার্ডকোড করা হয়নি।</p>
-          <input id="hfUrlInput" type="url" placeholder="https://yourname-voiceover-api.hf.space"
+          <input id="hfUrlInput" type="url" placeholder="https://xxxx.trycloudflare.com"
             class="w-full bg-studio-bg border border-studio-border rounded-lg px-3 py-2 text-xs text-slate-100 font-mono outline-none focus:border-cyan-400" />
           <div id="hfTestStatus" class="text-[11px] min-h-[18px]"></div>
         </div>
 
         <div class="flex items-center gap-2 flex-wrap">
-          <button id="saveHfUrlBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold" data-i18n="saveBtn">সেভ করুন</button>
+          <button id="editHfUrlBtn" type="button" class="hidden px-3.5 py-2 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-200 font-semibold">✎ Edit</button>
+            <button id="saveHfUrlBtn" type="button" class="px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white font-semibold" data-i18n="saveBtn">সেভ করুন</button>
           <button id="testHfUrlBtn" type="button" class="px-3.5 py-2 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-cyan-300 font-medium" data-i18n="testConnBtn">কানেকশন টেস্ট</button>
           <button id="resetHfUrlBtn" type="button" class="px-3.5 py-2 rounded-lg bg-studio-card hover:bg-rose-950/50 border border-studio-border text-rose-300 font-medium" data-i18n="clearBtn">মুছে ফেলুন</button>
         </div>
 
-        <div class="border-t border-studio-border pt-3 space-y-2">
-          <div class="font-semibold text-slate-300" data-i18n="byokTitle">ঐচ্ছিক BYOK (শুধুমাত্র লোকাল ব্রাউজারে)</div>
-          <div class="grid sm:grid-cols-2 gap-2">
-            <input id="byokElevenKey" type="password" placeholder="ElevenLabs API Key (Optional)"
-              class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-mono outline-none focus:border-indigo-400" />
-            <input id="byokGeminiKey" type="password" placeholder="AI Script Key (Optional)"
-              class="bg-studio-bg border border-studio-border rounded-lg px-2.5 py-1.5 text-[11px] text-slate-200 font-mono outline-none focus:border-indigo-400" />
-          </div>
-          <p class="text-[10px] text-studio-muted leading-relaxed" data-i18n="browserLimitNote">ব্রাউজার সীমাবদ্ধতা নোট: কানেক্ট করা ব্যাকএন্ড না থাকলে বিল্ট-ইন ব্রাউজার স্পিচ ও Web Audio ইঞ্জিন দিয়ে অডিও প্রিভিউ, মিক্সিং, নয়েজ রিডাকশন A/B, পিচ/ফরম্যান্ট পরিবর্তন ও WAV এক্সপোর্ট চালু থাকবে।</p>
-        </div>
+        <p class="border-t border-studio-border pt-3 text-[10px] text-studio-muted leading-relaxed" data-i18n="browserLimitNote"></p>
       </div>
     </div>
   </div>
@@ -781,7 +785,7 @@
             <input id="consentCheckbox" type="checkbox" class="mt-0.5 accent-amber-500" />
             <span class="text-[11px] text-amber-100" data-i18n="consentText">আমি নিশ্চিত করছি যে এই কণ্ঠটি আমার নিজের অথবা ক্লোন করার জন্য কণ্ঠস্বরের মালিকের স্পষ্ট অনুমতি আমার কাছে রয়েছে।</span>
           </label>
-          <input id="consentPhraseInput" type="text" placeholder="ভেরিফিকেশন বাক্য লিখুন: আমি অনুমতি দিচ্ছি"
+          <input id="consentPhraseInput" type="text" placeholder="লিখুন: আমি অনুমতি দিচ্ছি  (নমুনা অন্তত ৫ সেকেন্ড)"
             class="w-full bg-studio-bg border border-amber-500/30 rounded-lg px-2.5 py-1.5 text-[11px] text-slate-100 outline-none" />
         </div>
 
@@ -855,6 +859,16 @@
     </div>
   </div>
 
+  <!-- RESTORE PREVIOUS WORK -->
+  <div id="restoreModal" class="hidden fixed inset-0 z-[60] bg-black/80 flex items-center justify-center p-4">
+    <div class="w-full max-w-sm rounded-2xl bg-studio-panel border border-studio-border p-5 space-y-3 text-xs">
+      <h3 class="text-sm font-semibold text-white">আগের কাজ ফিরিয়ে আনবেন? / Restore previous work?</h3>
+      <p id="restoreInfo" class="text-studio-muted"></p>
+      <button id="restoreYesBtn" type="button" class="w-full py-2 rounded-lg bg-indigo-600 text-white font-semibold">ফিরিয়ে আনুন / Restore</button>
+      <button id="restoreNoBtn" type="button" class="w-full py-2 rounded-lg bg-studio-card border border-studio-border text-rose-300">নতুন শুরু (আগেরটা মুছে যাবে) / Start new</button>
+    </div>
+  </div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -864,13 +878,14 @@
      **********************************************************************/
     const I18N = {
       bn: {
+        characterLabel: 'চরিত্র (ট্র্যাক)', female: 'নারী', male: 'পুরুষ', myVoiceLabel: 'আমার গলা',
         savedLocal: 'ব্রাউজারে সংরক্ষিত',
         normalMode: 'নরমাল',
         batchMode: 'ব্যাচ',
         settings: 'সেটিংস',
         exportBtn: 'এক্সপোর্ট',
         openSettings: 'সেটিংস খুলুন',
-        backendBannerMsg: 'কাস্টম Hugging Face ব্যাকএন্ড URL সেট করা নেই। ব্রাউজার প্রিভিউ মোডে অডিও চলছে—AI ক্লোনিংয়ের জন্য সেটিংসে URL দিন।',
+        backendBannerMsg: 'Colab ব্যাকএন্ড URL সেট করা নেই। ভয়েস তৈরি করতে সেটিংসে লিংক দিন।',
         tabScript: 'স্ক্রিপ্ট',
         tabTimeline: 'টাইমলাইন',
         tabInspector: 'ভয়েস ও অডিও',
@@ -895,8 +910,8 @@
         addTrack: 'নতুন',
         importAudio: 'অডিও আপলোড',
         recordVoice: 'রেকর্ড / ক্লোন',
-        voiceSection: 'ভয়েস ও ক্লোনিং',
-        cloneNewVoice: 'ক্লোন করুন',
+        voiceSection: 'ভয়েস ও আমার গলা',
+        cloneNewVoice: '+ গলার নমুনা যোগ করুন',
         emotionPresets: 'ইমোশন ও স্টাইল',
         deliveryControls: 'ভয়েস ডেলিভারি',
         speedLabel: 'গতি (Speed)',
@@ -905,7 +920,7 @@
         stabilityLabel: 'স্ট্যাবিলিটি',
         styleExagLabel: 'স্টাইল এক্সাজারেশন',
         tipSpeed: 'কথার গতি নিয়ন্ত্রণ করে (০.৫x – ২.০x)। ২ডি অ্যানিমেশনের জন্য সাধারণত ০.৯৫x – ১.১০x সবচেয়ে স্বাভাবিক শোনায়।',
-        tipPitch: 'ভয়েস রিজেনারেট না করেই রিয়েল-টাইমে কণ্ঠ চিকন (+সেমিটোন) বা ভারী (-সেমিটোন) করে।',
+        tipPitch: 'রিজেনারেট না করেই কণ্ঠ চিকন (+) বা ভারী (-) করে। বেশি বদলালে মান কমতে পারে।',
         tipFormant: 'কণ্ঠের বয়স ও গড়ন পরিবর্তন করে (শিশু, প্রাপ্তবয়স্ক, চিকন, ভারী বা ভিলেন)।',
         tipStability: 'কম রাখলে বেশি এক্সপ্রেসিভ ও আবেগঘন হয়; বেশি রাখলে স্থির ও ধারাবাহিক থাকে। প্রস্তাবিত: ৫০%–৭০%।',
         tipStyle: 'ইমোশন ও নাটকীয়তা কতটা জোরালো হবে। অ্যানিমেশন সংলাপের জন্য ৩০%–৫৫% ভালো কাজ করে।',
@@ -917,13 +932,12 @@
         normPreviewTitle: 'স্বাভাবিককৃত টেক্সট প্রিভিউ',
         editDict: 'ডিকশনারি',
         settingsTitle: 'সেটিংস ও ব্যাকএন্ড কনফিগারেশন',
-        hfUrlLabel: 'কাস্টম Hugging Face ব্যাকএন্ড API URL',
-        hfUrlDesc: 'আপনার Hugging Face Space অথবা FastAPI/Gradio এন্ডপয়েন্ট দিন। এটি localStorage (hf_backend_url)-এ সংরক্ষিত থাকবে এবং কখনো কোডে হার্ডকোড করা হয়নি।',
+        hfUrlLabel: 'Colab ব্যাকএন্ড URL',
+        hfUrlDesc: 'Colab নোটবুক যে লিংক দেখায় সেটি দিন। সেভ করলে লক হয়ে যাবে; Edit চাপলে বদলানো যাবে। লিংক শুধু এই ব্রাউজারে থাকে।',
         saveBtn: 'সেভ করুন',
         testConnBtn: 'কানেকশন টেস্ট',
         clearBtn: 'মুছে ফেলুন',
-        byokTitle: 'ঐচ্ছিক BYOK (শুধুমাত্র লোকাল ব্রাউজারে)',
-        browserLimitNote: 'ব্রাউজার সীমাবদ্ধতা নোট: কানেক্ট করা ব্যাকএন্ড না থাকলে বিল্ট-ইন ব্রাউজার স্পিচ ও Web Audio ইঞ্জিন দিয়ে অডিও প্রিভিউ, মিক্সিং, নয়েজ রিডাকশন A/B, পিচ/ফরম্যান্ট পরিবর্তন ও WAV এক্সপোর্ট চালু থাকবে।',
+        browserLimitNote: 'ভয়েস, ক্লোন ও নয়েজ ক্লিনিং Colab ব্যাকএন্ডে হয়; মিক্সিং, পিচ, গতি ও WAV এক্সপোর্ট ব্রাউজারে।',
         cloneModalTitle: 'AI ভয়েস ক্লোনিং ও লাইব্রেরি',
         guidedPromptTitle: 'গাইডেড রিডিং প্রম্পট (১৫–৬০ সেকেন্ড)',
         inAppRecorder: 'ইন-অ্যাপ রেকর্ডার',
@@ -943,13 +957,14 @@
         exportProjectJson: 'প্রজেক্ট JSON ব্যাকআপ ডাউনলোড'
       },
       en: {
+        characterLabel: 'Character (track)', female: 'Female', male: 'Male', myVoiceLabel: 'My voice',
         savedLocal: 'Saved locally',
         normalMode: 'Normal',
         batchMode: 'Batch',
         settings: 'Settings',
         exportBtn: 'Export',
         openSettings: 'Open Settings',
-        backendBannerMsg: 'No custom Hugging Face backend URL configured. Using browser preview audio—add your URL in Settings for full AI cloning.',
+        backendBannerMsg: 'No Colab backend URL set. Add the link in Settings to generate voice.',
         tabScript: 'Script',
         tabTimeline: 'Timeline',
         tabInspector: 'Voice & Audio',
@@ -974,8 +989,8 @@
         addTrack: 'Add',
         importAudio: 'Import Audio',
         recordVoice: 'Record / Clone',
-        voiceSection: 'Voice & Cloning',
-        cloneNewVoice: 'Clone New',
+        voiceSection: 'Voice & My Voice',
+        cloneNewVoice: '+ Add a voice sample',
         emotionPresets: 'Emotion & Style',
         deliveryControls: 'Voice Delivery',
         speedLabel: 'Speed',
@@ -984,7 +999,7 @@
         stabilityLabel: 'Stability',
         styleExagLabel: 'Style Exaggeration',
         tipSpeed: 'Controls speech rate (0.5x–2.0x). For 2D animation dialogue, 0.95x–1.10x sounds most natural.',
-        tipPitch: 'Shifts voice pitch up/down in semitones in real time without regenerating audio.',
+        tipPitch: 'Raises or lowers pitch without regenerating. Large shifts can reduce quality.',
         tipFormant: 'Reshapes vocal timbre to sound thinner, thicker, child-like, adult, or villainous.',
         tipStability: 'Lower values add expressiveness and emotion; higher keeps tone consistent. Recommended: 50%–70%.',
         tipStyle: 'Intensifies emotional delivery. 30%–55% works well for animated characters.',
@@ -996,13 +1011,12 @@
         normPreviewTitle: 'Normalized Text Preview',
         editDict: 'Dictionary',
         settingsTitle: 'Settings & Backend Configuration',
-        hfUrlLabel: 'Custom Hugging Face Backend API URL',
-        hfUrlDesc: 'Enter your Hugging Face Space or FastAPI/Gradio endpoint. Saved in localStorage (hf_backend_url) and never hardcoded.',
+        hfUrlLabel: 'Colab backend URL',
+        hfUrlDesc: 'Paste the link your Colab notebook prints. It locks after saving; press Edit to change it. It is stored only in this browser.',
         saveBtn: 'Save',
         testConnBtn: 'Test Connection',
         clearBtn: 'Clear / Reset',
-        byokTitle: 'Optional BYOK (Local Browser Only)',
-        browserLimitNote: 'Browser Note: Without a connected backend, built-in browser speech and Web Audio handle preview, mixing, noise reduction A/B, pitch/formant shifts, and real WAV export.',
+        browserLimitNote: 'Voice, cloning and noise cleaning run on the Colab backend; mixing, pitch, speed and WAV export run in the browser.',
         cloneModalTitle: 'AI Voice Cloning & Library',
         guidedPromptTitle: 'Guided Reading Prompt (15–60s)',
         inAppRecorder: 'In-App Recorder',
@@ -1031,17 +1045,154 @@
 
     const EMOTION_PRESETS = ['Neutral', 'Storytelling', 'Energetic', 'Calm', 'Dramatic', 'News Anchor', 'Conversational', 'Whisper'];
 
-    const DEFAULT_VOICES = [
-      { id: 'v_narrator', name: 'কথক (Narrator) — Deep Warm', lang: 'bn-BD', gender: 'Male', tone: 'Storytelling', age: 'Adult', isClone: false, baseFreq: 130 },
-      { id: 'v_arif', name: 'আরিফ (Hero) — Expressive', lang: 'bn-BD', gender: 'Male', tone: 'Energetic', age: 'Young', isClone: false, baseFreq: 165 },
-      { id: 'v_mina', name: 'মিনা (Sidekick) — Bright', lang: 'bn-BD', gender: 'Female', tone: 'Conversational', age: 'Young', isClone: false, baseFreq: 235 },
-      { id: 'v_hindi', name: 'आरव (Hindi Neutral)', lang: 'hi-IN', gender: 'Male', tone: 'Storytelling', age: 'Adult', isClone: false, baseFreq: 145 },
-      { id: 'v_en_us', name: 'Maya (English US)', lang: 'en-US', gender: 'Female', tone: 'Calm', age: 'Adult', isClone: false, baseFreq: 215 }
-    ];
-
     /**********************************************************************
      * 2. SAFE STORAGE & DYNAMIC HUGGING FACE API HELPER
      **********************************************************************/
+    /**********************************************************************
+     * 1B. APP VERSION & IN-HTML UPDATE CHECKER (NO SERVICE WORKER NEEDED)
+     **********************************************************************/
+    // ভার্সন শুধু উপরের <meta name="app-version"> ট্যাগে বদলাবেন
+    const APP_VERSION = document.querySelector('meta[name="app-version"]').content;
+    let pendingNewVersion = null;
+
+    function compareVersions(a, b) {
+      const pa = String(a || '0').split('.').map(n => parseInt(n, 10) || 0);
+      const pb = String(b || '0').split('.').map(n => parseInt(n, 10) || 0);
+      for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const na = pa[i] || 0;
+        const nb = pb[i] || 0;
+        if (na > nb) return 1;
+        if (na < nb) return -1;
+      }
+      return 0;
+    }
+
+    function showUpdateBanner(newVer) {
+      pendingNewVersion = newVer;
+      const banner = document.getElementById('updateNoticeBanner');
+      const txt = document.getElementById('updateNoticeText');
+      if (!banner || !txt) return;
+      txt.textContent = (state && state.uiLang === 'en')
+        ? `New update available (v${newVer})! Click Update to load the latest version.`
+        : `নতুন আপডেট পাওয়া গেছে (v${newVer})! সর্বশেষ ভার্সন লোড করতে "আপডেট করুন" বাটনে ক্লিক করুন।`;
+      banner.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    async function checkForAppUpdate(silent = true) {
+      // Cache-busting fetch of the current HTML file on GitHub Pages / host
+      try {
+        if (!navigator.onLine) {
+          const cachedPending = Storage.get('pending_app_version', '');
+          if (cachedPending && compareVersions(cachedPending, APP_VERSION) > 0) {
+            showUpdateBanner(cachedPending);
+          }
+          if (!silent) showToast(state.uiLang === 'bn' ? 'অফলাইনে আছেন—নেট সংযোগ পেলে আপডেট চেক হবে' : 'Offline — will check when online');
+          return;
+        }
+        const url = window.location.pathname + (window.location.search ? window.location.search + '&' : '?') + 'vcheck=' + Date.now();
+        const res = await fetch(url, { cache: 'no-store' });
+        if (!res.ok) return;
+        const text = await res.text();
+        const metaMatch = text.match(/<meta\s+name=["']app-version["']\s+content=["']([^"']+)["']/i);
+        const constMatch = text.match(/const\s+APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+        const remoteVer = (metaMatch && metaMatch[1]) || (constMatch && constMatch[1]) || '';
+        if (remoteVer && compareVersions(remoteVer, APP_VERSION) > 0) {
+          Storage.set('pending_app_version', remoteVer);
+          showUpdateBanner(remoteVer);
+        } else {
+          Storage.remove('pending_app_version');
+          if (!silent) showToast(state.uiLang === 'bn' ? `আপনি সর্বশেষ ভার্সনে আছেন (v${APP_VERSION})` : `You are on the latest version (v${APP_VERSION})`);
+        }
+      } catch (e) {
+        if (!silent) showToast(state.uiLang === 'bn' ? 'আপডেট চেক করা যায়নি' : 'Could not check for updates');
+      }
+    }
+
+    /**********************************************************************
+     * 1C. INDEXEDDB VOICE STORAGE (PERSISTENT LOCAL VOICES & SAMPLES)
+     **********************************************************************/
+    const VoiceDB = {
+      dbName: 'voice_studio_db',
+      version: 2,
+      dbPromise: null,
+      open() {
+        if (this.dbPromise) return this.dbPromise;
+        this.dbPromise = new Promise((resolve, reject) => {
+          if (!('indexedDB' in window)) return reject(new Error('NO_INDEXEDDB'));
+          const req = indexedDB.open(this.dbName, this.version);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains('voices')) {
+              db.createObjectStore('voices', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('voice_samples')) {
+              db.createObjectStore('voice_samples', { keyPath: 'id' });
+            }
+            if (!db.objectStoreNames.contains('project')) db.createObjectStore('project', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('audio')) db.createObjectStore('audio', { keyPath: 'id' });
+          };
+          req.onblocked = () => reject(new Error('অ্যাপের অন্য ট্যাব বন্ধ করে রিলোড দিন'));
+          req.onsuccess = () => { req.result.onversionchange = () => req.result.close(); resolve(req.result); };
+          req.onerror = () => reject(req.error);
+        });
+        return this.dbPromise;
+      },
+      async saveVoice(voiceMeta, sampleBlob = null) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const stores = sampleBlob ? ['voices', 'voice_samples'] : ['voices'];
+          const tx = db.transaction(stores, 'readwrite');
+          tx.objectStore('voices').put(voiceMeta);
+          if (sampleBlob) {
+            tx.objectStore('voice_samples').put({
+              id: voiceMeta.id,
+              blob: sampleBlob,
+              mimeType: sampleBlob.type || 'audio/webm',
+              savedAt: Date.now()
+            });
+          }
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+      async run(store, mode, fn) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction([store], mode);
+          const req = fn(tx.objectStore(store));
+          tx.oncomplete = () => resolve(req && req.result);
+          tx.onerror = tx.onabort = () => reject(tx.error);
+        });
+      },
+      get(store, id) { return this.run(store, 'readonly', s => s.get(id)); },
+      put(store, value) { return this.run(store, 'readwrite', s => s.put(value)); },
+      remove(store, id) { return this.run(store, 'readwrite', s => s.delete(id)); },
+      keys(store) { return this.run(store, 'readonly', s => s.getAllKeys()); },
+      async getAllVoices() {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['voices'], 'readonly');
+          const req = tx.objectStore('voices').getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      },
+      async deleteVoice(id) {
+        const db = await this.open();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(['voices', 'voice_samples'], 'readwrite');
+          tx.objectStore('voices').delete(id);
+          tx.objectStore('voice_samples').delete(id);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+    };
+
+    const clonedSampleBlobs = new Map();
+    let lastSampleBlob = null;
+
     const Storage = {
       get(key, fallback = null) {
         try {
@@ -1082,30 +1233,44 @@
       async testConnection(urlOverride) {
         const url = normalizeBackendUrl(urlOverride || this.getUrl());
         if (!url) return { status: 'invalid', message: 'Invalid URL (must start with http:// or https://)' };
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
         try {
-          const ctrl = new AbortController();
-          const timer = setTimeout(() => ctrl.abort(), 5000);
-          const res = await fetch(url + '/health', { method: 'GET', signal: ctrl.signal });
-          clearTimeout(timer);
-          if (res.ok) return { status: 'connected', message: `Connected (${res.status})` };
-          return { status: 'connected', message: `Reachable (${res.status}) — verify /health route` };
+          const res = await fetch(url + '/health', { signal: ctrl.signal });
+          if (!res.ok) return { status: 'unreachable', message: `/health → ${res.status}` };
+          const info = await res.json();
+          return { status: 'connected', message: `Connected${info.device ? ' · ' + info.device : ''}` };
         } catch (err) {
-          return { status: 'unreachable', message: 'Unreachable (CORS, offline, or sleeping Space)' };
+          return { status: 'unreachable', message: 'Unreachable (Colab বন্ধ, ভুল লিংক বা CORS)' };
+        } finally {
+          clearTimeout(timer);
         }
       },
-      async request(endpoint, payload) {
+      async request(endpoint, body, contentType = 'application/json') {
         const base = this.getUrl();
         if (!base) {
           showBackendBanner();
           throw new Error('NO_BACKEND_URL');
         }
-        const res = await fetch(base + endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        });
-        if (!res.ok) throw new Error('API_' + res.status);
-        return res;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 180000);
+        try {
+          const res = await fetch(base + endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': contentType },
+            body: contentType === 'application/json' ? JSON.stringify(body) : body,
+            signal: ctrl.signal
+          });
+          if (!res.ok) {
+            const detail = await res.json().then(j => j.detail).catch(() => '');
+            const err = new Error(`${res.status} ${typeof detail === 'string' ? detail : ''}`);
+            err.status = res.status;
+            throw err;
+          }
+          return await res.blob();
+        } finally {
+          clearTimeout(timer);
+        }
       }
     };
 
@@ -1121,7 +1286,7 @@
       loop: false,
       noiseEnabled: true,
       noiseStrength: 60,
-      noiseABMode: 'B', // 'A' = Original, 'B' = Enhanced
+      noiseABMode: 'A', // 'A' = Original, 'B' = /denoise করা
       deReverb: false,
       loudnessTarget: '-14',
       masterVolume: 90,
@@ -1131,10 +1296,10 @@
       stability: 60,
       styleExag: 35,
       emotion: 'Storytelling',
-      selectedVoiceId: 'v_narrator',
       selectedClipId: 'clip_2',
       selectedLineId: 'line_2',
-      voices: JSON.parse(JSON.stringify(DEFAULT_VOICES)),
+      selectedTrackId: 'tr_arif',
+      voices: [], // নিজের গলার নমুনা
       dictionary: [
         { word: 'AI', replace: 'এ-আই' },
         { word: '2D', replace: 'টু-ডি' },
@@ -1146,11 +1311,11 @@
         { id: 'mk3', time: 11.2, label: 'Scene 3: Echo' }
       ],
       tracks: [
-        { id: 'tr_narrator', name: 'কথক (Narrator)', type: 'voice', color: '#6366F1', voiceId: 'v_narrator', mute: false, solo: false, volume: 95, pan: 0, locked: false },
-        { id: 'tr_arif', name: 'আরিফ (Hero)', type: 'voice', color: '#22D3EE', voiceId: 'v_arif', mute: false, solo: false, volume: 100, pan: -0.25, locked: false },
-        { id: 'tr_mina', name: 'মিনা (Sidekick)', type: 'voice', color: '#F43F5E', voiceId: 'v_mina', mute: false, solo: false, volume: 95, pan: 0.25, locked: false },
-        { id: 'tr_sfx', name: 'SFX (জঙ্গল/হুহু)', type: 'sfx', color: '#F59E0B', voiceId: 'v_narrator', mute: false, solo: false, volume: 65, pan: 0, locked: false },
-        { id: 'tr_bgm', name: 'BGM (রহস্যময় সুর)', type: 'bgm', color: '#10B981', voiceId: 'v_narrator', mute: false, solo: false, volume: 35, pan: 0, locked: false }
+        { id: 'tr_narrator', name: 'কথক (Narrator)', type: 'voice', color: '#6366F1', male: true, myVoiceId: '', mute: false, solo: false, volume: 95, pan: 0, locked: false },
+        { id: 'tr_arif', name: 'আরিফ (Hero)', type: 'voice', color: '#22D3EE', male: true, myVoiceId: '', mute: false, solo: false, volume: 100, pan: -0.25, locked: false },
+        { id: 'tr_mina', name: 'মিনা (Sidekick)', type: 'voice', color: '#F43F5E', male: false, myVoiceId: '', mute: false, solo: false, volume: 95, pan: 0.25, locked: false },
+        { id: 'tr_sfx', name: 'SFX (জঙ্গল/হুহু)', type: 'sfx', color: '#F59E0B', male: true, myVoiceId: '', mute: false, solo: false, volume: 65, pan: 0, locked: false },
+        { id: 'tr_bgm', name: 'BGM (রহস্যময় সুর)', type: 'bgm', color: '#10B981', male: true, myVoiceId: '', mute: false, solo: false, volume: 35, pan: 0, locked: false }
       ],
       lines: [
         { id: 'line_1', trackId: 'tr_narrator', scene: 'Scene 1', text: '[calm] রাত তখন গভীর... [pause: 0.4s] সুন্দরবনের ভেতর কোথাও যেন একটি অদ্ভুত আলো জ্বলে উঠল, যার দাম প্রায় ৳500 কোটি!', startTime: 0.2, duration: 4.8, selected: true, batchStatus: 'idle' },
@@ -1162,24 +1327,22 @@
         { id: 'clip_1', trackId: 'tr_narrator', lineId: 'line_1', label: 'Scene 1 · কথক', text: 'রাত তখন গভীর...', startTime: 0.2, duration: 4.8, gain: 1.0, fade: 0.08, seed: 11, kind: 'voice' },
         { id: 'clip_2', trackId: 'tr_arif', lineId: 'line_2', label: 'আরিফ [whispering]', text: 'মিনা! শুনতে পাচ্ছো?', startTime: 5.2, duration: 3.6, gain: 1.0, fade: 0.06, seed: 23, kind: 'voice' },
         { id: 'clip_3', trackId: 'tr_mina', lineId: 'line_3', label: 'মিনা [excited] (Overlap)', text: 'দাঁড়াও, ওটা তো...', startTime: 7.4, duration: 3.9, gain: 1.0, fade: 0.06, seed: 37, kind: 'voice' },
-        { id: 'clip_4', trackId: 'tr_narrator', lineId: 'line_4', label: 'Scene 3 · কথক', text: 'ঠিক তখনই ২০২৭ সালের...', startTime: 11.4, duration: 4.6, gain: 1.0, fade: 0.12, seed: 51, kind: 'voice' },
-        { id: 'clip_sfx', trackId: 'tr_sfx', lineId: null, label: 'Wind & Leaves SFX', text: '', startTime: 0.0, duration: 9.0, gain: 0.7, fade: 0.4, seed: 71, kind: 'sfx' },
-        { id: 'clip_bgm', trackId: 'tr_bgm', lineId: null, label: 'Mystery Pad BGM', text: '', startTime: 0.0, duration: 16.5, gain: 0.5, fade: 0.8, seed: 93, kind: 'bgm' }
+        { id: 'clip_4', trackId: 'tr_narrator', lineId: 'line_4', label: 'Scene 3 · কথক', text: 'ঠিক তখনই ২০২৭ সালের...', startTime: 11.4, duration: 4.6, gain: 1.0, fade: 0.12, seed: 51, kind: 'voice' }
       ]
     });
 
     let state = initialState();
     let undoStack = [];
     let redoStack = [];
-    const customAudioBuffers = new Map(); // clipId -> AudioBuffer (for uploaded/recorded real audio)
+    const audioStore = new Map();    // audioId -> AudioBuffer (আসল অডিও)
+    const denoisedStore = new Map(); // audioId|strength -> AudioBuffer
+    const renderCache = new Map();   // গতি/পিচ প্রয়োগ করা বাফার
 
-    function pushHistory() {
-      const snap = JSON.stringify({
-        tracks: state.tracks,
-        lines: state.lines,
-        clips: state.clips,
-        dictionary: state.dictionary
-      });
+    function snapshot() {
+      return JSON.stringify({ tracks: state.tracks, lines: state.lines, clips: state.clips, dictionary: state.dictionary });
+    }
+
+    function pushHistory(snap = snapshot()) {
       undoStack.push(snap);
       if (undoStack.length > 35) undoStack.shift();
       redoStack = [];
@@ -1247,7 +1410,7 @@
       state.dictionary.forEach(entry => {
         if (!entry.word) return;
         const safe = entry.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-        out = out.replace(new RegExp(`\\b${safe}\\b`, 'gi'), entry.replace);
+        out = out.replace(new RegExp(`(?<![\\p{L}\\p{M}\\p{N}])${safe}(?![\\p{L}\\p{M}\\p{N}])`, 'giu'), () => entry.replace);
       });
       return out;
     }
@@ -1289,81 +1452,103 @@
       return Math.ceil(maxT);
     }
 
-    function getClipBaseFreq(clip) {
-      const tr = state.tracks.find(t => t.id === clip.trackId);
-      const voice = tr ? state.voices.find(v => v.id === tr.voiceId) : null;
-      return voice ? voice.baseFreq : 160;
+    function audioIdOf(clip) { return clip.audioId && audioStore.has(clip.audioId) ? clip.audioId : null; }
+    function rateOf(clip) { return clip.kind === 'voice' ? state.speed : 1; }
+
+    function sourceBuffer(clip) {
+      const id = audioIdOf(clip);
+      if (!id) return null;
+      if (clip.kind === 'voice' && state.noiseEnabled && state.noiseABMode === 'B') {
+        const clean = denoisedStore.get(id + '|' + state.noiseStrength);
+        if (clean) return clean;
+      }
+      return audioStore.get(id);
     }
 
-    // Generate deterministic pseudo-speech waveform buffer for a clip (so timeline is rich & playable immediately)
-    function createSynthesizedClipBuffer(ctx, clip, opts = {}) {
-      const sr = ctx.sampleRate;
-      const len = Math.max(1, Math.floor(clip.duration * sr));
-      const buf = ctx.createBuffer(1, len, sr);
-      const data = buf.getChannelData(0);
-      const seed = clip.seed || 17;
-      const baseFreq = getClipBaseFreq(clip) * Math.pow(2, (opts.pitch || state.pitch) / 12);
-
-      if (clip.kind === 'sfx') {
-        // Soft forest wind / rustling leaves noise bed
-        let last = 0;
-        for (let i = 0; i < len; i++) {
-          const t = i / sr;
-          const white = Math.sin(i * 0.13 + seed) * Math.cos(i * 0.017) * 0.35 + (Math.random() * 2 - 1) * 0.15;
-          last = last * 0.96 + white * 0.04;
-          const env = 0.55 + 0.45 * Math.sin(t * 0.9 + seed);
-          data[i] = last * env * 0.42;
-        }
-      } else if (clip.kind === 'bgm') {
-        // Gentle ambient mystery pad chord (A minor 9th subtle drone)
-        const freqs = [110, 164.81, 220, 261.63];
-        for (let i = 0; i < len; i++) {
-          const t = i / sr;
-          let sum = 0;
-          for (let f = 0; f < freqs.length; f++) {
-            sum += Math.sin(2 * Math.PI * (freqs[f] + Math.sin(t * 0.5 + f) * 0.6) * t);
+    // WSOLA: পিচ না বদলে দৈর্ঘ্য factor গুণ করে
+    function timeStretch(input, factor, sr) {
+      if (Math.abs(factor - 1) < 0.001) return input;
+      const hop = Math.round(sr * 0.02), win = hop * 2, search = Math.round(sr * 0.01);
+      const outLen = Math.max(1, Math.round(input.length * factor));
+      const out = new Float32Array(outLen + win);
+      let prev = 0;
+      for (let k = 0; k * hop < outLen; k++) {
+        const ideal = Math.round(k * hop / factor);
+        let pos = ideal;
+        if (k > 0) {
+          const target = prev + hop;
+          let best = -Infinity;
+          for (let d = -search; d <= search; d += 2) {
+            const p = ideal + d;
+            if (p < 0) continue;
+            let corr = 0;
+            for (let i = 0; i < hop; i += 4) corr += (input[p + i] || 0) * (input[target + i] || 0);
+            if (corr > best) { best = corr; pos = p; }
           }
-          const env = Math.min(1, t / 0.8) * Math.min(1, (clip.duration - t) / 0.8);
-          data[i] = (sum / freqs.length) * 0.16 * env;
         }
-      } else {
-        // Expressive syllable-modulated voice-like envelope for clear audible auditioning
-        const numSyllables = Math.max(4, Math.floor(clip.duration * 3.4));
-        const sylDur = clip.duration / numSyllables;
-        for (let i = 0; i < len; i++) {
-          const t = i / sr;
-          const sylIdx = Math.floor(t / sylDur);
-          const local = (t % sylDur) / sylDur;
-          const pauseGap = ((sylIdx + seed) % 5 === 0) ? 0.25 : 1.0;
-          const amp = Math.sin(Math.PI * Math.min(1, local * 1.15)) * pauseGap;
-          const contour = 1 + 0.14 * Math.sin(sylIdx * 1.7 + seed) - 0.08 * local;
-          const f0 = baseFreq * contour;
-          const harmonic =
-            0.55 * Math.sin(2 * Math.PI * f0 * t) +
-            0.28 * Math.sin(2 * Math.PI * f0 * 2 * t) +
-            0.12 * Math.sin(2 * Math.PI * f0 * 3 * t);
-          data[i] = harmonic * amp * 0.22;
+        for (let i = 0; i < win; i++) {
+          const w = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / win);
+          out[k * hop + i] += (input[pos + i] || 0) * w;
         }
+        prev = pos;
       }
-      return buf;
+      return out.subarray(0, outLen);
+    }
+
+    // ফেরত: { buffer, ratio } — ratio দিয়ে playbackRate দিলে গতি ও পিচ আলাদা থাকে
+    function renderedAudio(ctx, clip) {
+      const buf = sourceBuffer(clip);
+      if (!buf) return null;
+      const ratio = clip.kind === 'voice' ? Math.pow(2, state.pitch / 12) : 1;
+      const factor = ratio / rateOf(clip);
+      if (Math.abs(factor - 1) < 0.001) return { buffer: buf, ratio };
+      const key = [clip.audioId, factor.toFixed(4), buf === audioStore.get(clip.audioId) ? 'raw' : state.noiseStrength].join('|');
+      let made = renderCache.get(key);
+      if (!made) {
+        const channels = [];
+        for (let c = 0; c < buf.numberOfChannels; c++) channels.push(timeStretch(buf.getChannelData(c), factor, buf.sampleRate));
+        made = ctx.createBuffer(channels.length, channels[0].length, buf.sampleRate);
+        channels.forEach((d, c) => made.getChannelData(c).set(d));
+        renderCache.set(key, made);
+        if (renderCache.size > 60) renderCache.delete(renderCache.keys().next().value);
+      }
+      return { buffer: made, ratio };
+    }
+
+    // একটি ক্লিপ ctx-এ বসায়; base = টাইমলাইনের কোন সময় থেকে বাজানো শুরু
+    function scheduleClip(ctx, destination, clip, track, base, t0) {
+      const audio = renderedAudio(ctx, clip);
+      if (!audio) return null;
+      const skip = Math.max(0, base - clip.startTime);
+      const playDur = clip.duration - skip;
+      if (playDur <= 0.02) return null;
+      const when = t0 + Math.max(0, clip.startTime - base);
+      const offset = ((clip.offset || 0) / rateOf(clip) + skip) * audio.ratio;
+
+      const src = ctx.createBufferSource();
+      src.buffer = audio.buffer;
+      src.playbackRate.value = audio.ratio;
+      const g = ctx.createGain();
+      const level = (clip.gain ?? 1) * (track.volume / 100);
+      const fade = Math.min(clip.fade || 0.02, playDur / 2);
+      g.gain.setValueAtTime(0, when);
+      g.gain.linearRampToValueAtTime(level, when + fade);
+      g.gain.setValueAtTime(level, when + Math.max(fade, playDur - fade));
+      g.gain.linearRampToValueAtTime(0, when + playDur);
+      src.connect(g);
+      applyFxChain(ctx, g, track).connect(destination);
+      src.start(when, offset, playDur * audio.ratio);
+      return src;
+    }
+
+    function audibleClips() {
+      const hasSolo = state.tracks.some(t => t.solo);
+      return state.clips.map(clip => ({ clip, track: state.tracks.find(t => t.id === clip.trackId) }))
+        .filter(({ track }) => track && !track.mute && (!hasSolo || track.solo));
     }
 
     function applyFxChain(ctx, inputNode, track) {
       let node = inputNode;
-
-      // Real-Time Noise Cancellation (A/B toggleable)
-      if (state.noiseEnabled && state.noiseABMode === 'B' && state.noiseStrength > 0) {
-        const s = state.noiseStrength / 100;
-        const hp = ctx.createBiquadFilter();
-        hp.type = 'highpass';
-        hp.frequency.value = 60 + s * 110;
-        const lp = ctx.createBiquadFilter();
-        lp.type = 'lowpass';
-        lp.frequency.value = 14000 - s * 5500;
-        node.connect(hp);
-        hp.connect(lp);
-        node = lp;
-      }
 
       // Formant / Tone Shaping filter
       if (track.type === 'voice' && state.formant !== 0) {
@@ -1405,90 +1590,53 @@
         try { src.stop(); } catch (e) {}
       });
       activeSources = [];
-      if (window.speechSynthesis) {
-        try { window.speechSynthesis.cancel(); } catch (e) {}
-      }
       updatePlayIcon();
     }
 
-    function startPlayback() {
+    let playEnd = null; // শুধু একটি লাইন শোনার সময় থামার জায়গা
+
+    function startPlayback(onlyClipId = null) {
       const ctx = ensureAudioCtx();
       stopPlayback();
-      isPlaying = true;
-      const total = getTotalDuration();
-      if (playheadTime >= total - 0.1) playheadTime = 0;
-      playStartCtxTime = ctx.currentTime;
-      playStartOffset = playheadTime;
-
-      const hasSolo = state.tracks.some(t => t.solo);
+      if (playheadTime >= getTotalDuration() - 0.1) playheadTime = 0;
       const masterGain = ctx.createGain();
       masterGain.gain.value = state.masterVolume / 100;
       masterGain.connect(ctx.destination);
 
-      state.clips.forEach(clip => {
-        const track = state.tracks.find(t => t.id === clip.trackId);
-        if (!track || track.mute) return;
-        if (hasSolo && !track.solo) return;
-
-        const clipEnd = clip.startTime + clip.duration;
-        if (clipEnd <= playheadTime) return;
-
-        const buf = customAudioBuffers.get(clip.id) || createSynthesizedClipBuffer(ctx, clip);
-        const src = ctx.createBufferSource();
-        src.buffer = buf;
-        if (clip.kind === 'voice') {
-          src.playbackRate.value = Math.max(0.5, Math.min(2.0, state.speed));
-        }
-
-        const clipGain = ctx.createGain();
-        const level = (clip.gain || 1) * (track.volume / 100);
-        const when = ctx.currentTime + Math.max(0, clip.startTime - playheadTime);
-        const offset = Math.max(0, playheadTime - clip.startTime);
-        const playDur = Math.max(0.05, clip.duration - offset);
-
-        clipGain.gain.setValueAtTime(0.001, when);
-        const fade = Math.min(clip.fade || 0.05, playDur / 2);
-        clipGain.gain.linearRampToValueAtTime(level, when + fade);
-        clipGain.gain.setValueAtTime(level, when + Math.max(fade, playDur - fade));
-        clipGain.gain.linearRampToValueAtTime(0.001, when + playDur);
-
-        src.connect(clipGain);
-        const outNode = applyFxChain(ctx, clipGain, track);
-        outNode.connect(masterGain);
-
-        src.start(when, offset, playDur);
-        activeSources.push(src);
-      });
-
-      // Also audition selected voice line using browser speechSynthesis if available
-      const activeLineClip = state.clips.find(c => c.kind === 'voice' && c.startTime <= playheadTime + 0.4 && (c.startTime + c.duration) > playheadTime);
-      if (activeLineClip && activeLineClip.text) {
-        trySpeakBrowser(activeLineClip.text);
+      let list = audibleClips();
+      playEnd = null;
+      if (onlyClipId) {
+        list = state.clips.filter(c => c.id === onlyClipId)
+          .map(clip => ({ clip, track: state.tracks.find(t => t.id === clip.trackId) }));
+        if (list[0]) { playheadTime = list[0].clip.startTime; playEnd = playheadTime + list[0].clip.duration; }
       }
-
+      const t0 = ctx.currentTime + 0.05;
+      list.forEach(({ clip, track }) => {
+        const src = scheduleClip(ctx, masterGain, clip, track, playheadTime, t0);
+        if (src) activeSources.push(src);
+      });
+      if (!activeSources.length) {
+        showToast(state.uiLang === 'bn' ? 'বাজানোর মতো অডিও নেই — আগে লাইনের ভয়েস তৈরি করুন' : 'No audio to play. Generate a line first.');
+        updatePlayheadUI();
+        return;
+      }
+      isPlaying = true;
+      playStartCtxTime = t0;
+      playStartOffset = playheadTime;
       updatePlayIcon();
       tickPlayhead();
-    }
-
-    function trySpeakBrowser(text) {
-      if (!('speechSynthesis' in window)) return;
-      try {
-        const cleaned = normalizeTextForTTS(text);
-        if (!cleaned) return;
-        const utter = new SpeechSynthesisUtterance(cleaned);
-        utter.lang = state.ttsLang;
-        utter.rate = Math.max(0.5, Math.min(2.0, state.speed));
-        utter.pitch = Math.max(0.4, Math.min(1.8, 1 + state.pitch * 0.05));
-        utter.volume = Math.min(1, state.masterVolume / 100);
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(utter);
-      } catch (e) {}
     }
 
     function tickPlayhead() {
       if (!isPlaying) return;
       const total = getTotalDuration();
-      playheadTime = playStartOffset + (audioCtx.currentTime - playStartCtxTime);
+      playheadTime = playStartOffset + Math.max(0, audioCtx.currentTime - playStartCtxTime);
+      if (playEnd !== null && playheadTime >= playEnd) {
+        playheadTime = playEnd;
+        stopPlayback();
+        updatePlayheadUI();
+        return;
+      }
       if (playheadTime >= total) {
         if (state.loop) {
           playheadTime = 0;
@@ -1497,6 +1645,8 @@
         }
         playheadTime = total;
         stopPlayback();
+        updatePlayheadUI();
+        return;
       }
       updatePlayheadUI();
       rafId = requestAnimationFrame(tickPlayhead);
@@ -1528,33 +1678,19 @@
       const total = getTotalDuration();
       const length = Math.ceil(total * sampleRate);
       const offline = new OfflineAudioContext(2, length, sampleRate);
-      const hasSolo = state.tracks.some(t => t.solo);
       const masterGain = offline.createGain();
       masterGain.gain.value = state.masterVolume / 100;
       masterGain.connect(offline.destination);
-
-      for (const clip of state.clips) {
-        const track = state.tracks.find(t => t.id === clip.trackId);
-        if (!track || track.mute) continue;
-        if (hasSolo && !track.solo) continue;
-
-        const buf = customAudioBuffers.get(clip.id) || createSynthesizedClipBuffer(offline, clip);
-        const src = offline.createBufferSource();
-        src.buffer = buf;
-
-        const cg = offline.createGain();
-        const level = (clip.gain || 1) * (track.volume / 100);
-        const fade = Math.min(clip.fade || 0.05, clip.duration / 2);
-        cg.gain.setValueAtTime(0.001, clip.startTime);
-        cg.gain.linearRampToValueAtTime(level, clip.startTime + fade);
-        cg.gain.setValueAtTime(level, clip.startTime + Math.max(fade, clip.duration - fade));
-        cg.gain.linearRampToValueAtTime(0.001, clip.startTime + clip.duration);
-
-        src.connect(cg);
-        const outNode = applyFxChain(offline, cg, track);
-        outNode.connect(masterGain);
-        src.start(clip.startTime, 0, clip.duration);
+      let used = 0;
+      audibleClips().forEach(({ clip, track }) => {
+        if (scheduleClip(offline, masterGain, clip, track, 0, 0)) used++;
+      });
+      if (!used) {
+        showToast(state.uiLang === 'bn' ? 'এক্সপোর্ট করার মতো অডিও নেই' : 'No audio to export');
+        return;
       }
+      const missing = state.clips.filter(c => c.lineId && !audioIdOf(c)).length;
+      if (missing) showToast(state.uiLang === 'bn' ? `সতর্কতা: ${missing}টি লাইনের ভয়েস এখনো তৈরি হয়নি` : `Warning: ${missing} line(s) have no audio yet`);
 
       const rendered = await offline.startRendering();
       const wavBlob = audioBufferToWavBlob(rendered);
@@ -1685,8 +1821,9 @@
             <div class="mt-1.5 flex flex-wrap gap-1">${highlightTagsHtml(line.text).match(/<span class="tag-pill[^"]*">[^<]+<\/span>/g)?.join('') || ''}</div>
             <div class="mt-2 flex items-center justify-between gap-1">
               <div class="flex items-center gap-1">
+                <button type="button" data-line-new="${line.id}" title="নতুন করে তৈরি করুন" class="px-1.5 py-1 rounded bg-studio-bg border border-studio-border text-[10px] text-indigo-200">↻</button>
                 <button type="button" data-line-regen="${line.id}" class="px-2 py-1 rounded bg-indigo-600/25 hover:bg-indigo-600/40 border border-indigo-500/40 text-[10px] font-medium text-indigo-200 flex items-center gap-1">
-                  <i data-lucide="volume-2" class="w-3 h-3"></i><span>Play / Regen</span>
+                  <i data-lucide="volume-2" class="w-3 h-3"></i><span>${line.batchStatus === 'processing' ? 'তৈরি হচ্ছে…' : lineNeedsAudio(line) ? 'ভয়েস তৈরি' : 'Play'}</span>
                 </button>
                 <button type="button" data-line-pause="${line.id}" class="px-1.5 py-1 rounded bg-studio-bg hover:bg-studio-elevated border border-studio-border text-[10px] text-amber-300">+0.5s</button>
               </div>
@@ -1699,13 +1836,21 @@
       // Attach listeners
       container.querySelectorAll('[data-line-card]').forEach(card => {
         card.addEventListener('click', (e) => {
-          if (e.target.closest('button, select, input')) return;
+          if (e.target.closest('button, select, input, textarea')) return;
           state.selectedLineId = card.dataset.lineCard;
           updateNormalizedPreview();
           renderScriptLines();
         });
       });
       container.querySelectorAll('[data-line-text]').forEach(ta => {
+        ta.addEventListener('focus', () => {
+          const line = state.lines.find(l => l.id === ta.dataset.lineText);
+          if (!line) return;
+          state.selectedLineId = line.id;
+          state.selectedTrackId = line.trackId;
+          renderInspector();
+        });
+        ta.addEventListener('change', () => renderTimeline());
         ta.addEventListener('input', (e) => {
           const line = state.lines.find(l => l.id === ta.dataset.lineText);
           if (!line) return;
@@ -1737,24 +1882,18 @@
           updateNormalizedPreview();
         });
       });
-      container.querySelectorAll('[data-line-regen]').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const line = state.lines.find(l => l.id === btn.dataset.lineRegen);
-          if (!line) return;
-          line.batchStatus = 'done';
-          const clip = state.clips.find(c => c.lineId === line.id);
-          if (clip) {
-            clip.seed = Math.floor(Math.random() * 90) + 5;
-            clip.text = line.text;
-            state.selectedClipId = clip.id;
-            playheadTime = clip.startTime;
-          }
-          trySpeakBrowser(line.text);
-          renderTimeline();
-          renderScriptLines();
-          showToast(state.uiLang === 'bn' ? 'অডিও লাইন প্রিভিউ চলছে' : 'Auditioning line audio');
-        });
-      });
+      const playLine = async (id, force) => {
+        ensureAudioCtx();
+        const line = state.lines.find(l => l.id === id);
+        if (!line) return;
+        if (force || lineNeedsAudio(line)) {
+          if (!(await generateLine(id))) return;
+        }
+        const clip = state.clips.find(c => c.lineId === id);
+        if (clip) { state.selectedClipId = clip.id; startPlayback(clip.id); renderTimeline(); }
+      };
+      container.querySelectorAll('[data-line-regen]').forEach(btn => btn.addEventListener('click', () => playLine(btn.dataset.lineRegen, false)));
+      container.querySelectorAll('[data-line-new]').forEach(btn => btn.addEventListener('click', () => playLine(btn.dataset.lineNew, true)));
       container.querySelectorAll('[data-line-rewrite]').forEach(btn => {
         btn.addEventListener('click', () => {
           pushHistory();
@@ -1775,7 +1914,7 @@
           pushHistory();
           const id = btn.dataset.deleteLine;
           state.lines = state.lines.filter(l => l.id !== id);
-          state.clips = state.clips.filter(c => c.lineId !== id);
+          state.clips = state.clips.filter(c => c.lineId !== id && c.splitFrom !== id);
           renderAll();
         });
       });
@@ -1799,20 +1938,23 @@
       const mid = h / 2;
       const bars = Math.max(12, Math.floor(w / 4));
       ctx.fillStyle = color;
-      const buf = customAudioBuffers.get(clip.id);
-
+      const buf = sourceBuffer(clip);
+      if (!buf) { // অডিও তৈরি হয়নি
+        ctx.globalAlpha = 0.5;
+        ctx.font = '11px sans-serif';
+        ctx.fillText(state.uiLang === 'bn' ? 'অডিও নেই' : 'no audio', 6, mid + 4);
+        ctx.globalAlpha = 1;
+        return;
+      }
+      const ch = buf.getChannelData(0);
+      const from = (clip.offset || 0) * buf.sampleRate;
+      const span = clip.duration * rateOf(clip) * buf.sampleRate;
       for (let i = 0; i < bars; i++) {
-        let amp = 0.25;
-        if (buf) {
-          const ch = buf.getChannelData(0);
-          const idx = Math.floor((i / bars) * ch.length);
-          amp = Math.min(1, Math.abs(ch[idx] || 0) * 3.2);
-        } else {
-          const p = i / bars;
-          amp = 0.22 + 0.65 * Math.abs(Math.sin(i * 0.48 + clip.seed) * Math.cos(i * 0.13 + clip.seed * 0.4));
-          if (clip.kind === 'bgm') amp = 0.18 + 0.16 * Math.sin(p * Math.PI);
-        }
-        const barH = Math.max(4, amp * (h - 10));
+        const a = Math.floor(from + (i / bars) * span);
+        const b = Math.min(ch.length, Math.floor(from + ((i + 1) / bars) * span));
+        let peak = 0;
+        for (let j = a; j < b; j += 8) peak = Math.max(peak, Math.abs(ch[j]));
+        const barH = Math.max(2, Math.min(1, peak * 1.6) * (h - 10));
         ctx.globalAlpha = 0.78;
         ctx.fillRect(i * 4, mid - barH / 2, 2.5, barH);
       }
@@ -1843,7 +1985,7 @@
       // Track Headers
       const headers = document.getElementById('trackHeadersList');
       headers.innerHTML = state.tracks.map(t => `
-        <div class="h-20 p-2 flex flex-col justify-between bg-studio-panel/90">
+        <div data-tr-head="${t.id}" class="h-20 p-2 flex flex-col justify-between ${t.id === state.selectedTrackId ? 'bg-studio-elevated' : 'bg-studio-panel/90'}">
           <div class="flex items-center justify-between gap-1">
             <div class="flex items-center gap-1.5 min-w-0">
               <span class="w-2.5 h-2.5 rounded-full flex-none" style="background:${t.color}"></span>
@@ -1880,7 +2022,7 @@
                 <div class="timeline-clip ${isSel ? 'selected' : ''}" data-clip-id="${c.id}"
                   style="left:${left}px; width:${width}px; background:${t.color}22; border:1px solid ${t.color}88;">
                   <div class="px-1.5 py-0.5 text-[10px] font-medium truncate text-white/90" style="background:${t.color}44;">
-                    ${escapeHtml(c.label)}
+                    ${isStale(c) ? '⚠ ' : ''}${escapeHtml(c.label)}
                   </div>
                   <canvas class="block w-full h-[46px]" data-wave-for="${c.id}"></canvas>
                 </div>
@@ -1899,6 +2041,12 @@
       });
 
       // Track header event listeners
+      headers.querySelectorAll('[data-tr-head]').forEach(el => el.addEventListener('click', (e) => {
+        if (e.target.closest('button, input')) return;
+        state.selectedTrackId = el.dataset.trHead;
+        renderTimeline();
+        renderInspector();
+      }));
       headers.querySelectorAll('[data-tr-mute]').forEach(b => b.addEventListener('click', () => {
         const t = state.tracks.find(x => x.id === b.dataset.trMute);
         if (t) { t.mute = !t.mute; renderTimeline(); }
@@ -1928,8 +2076,11 @@
           if (!clip) return;
           const tr = state.tracks.find(t => t.id === clip.trackId);
           state.selectedClipId = clip.id;
+          state.selectedTrackId = clip.trackId;
           if (clip.lineId) state.selectedLineId = clip.lineId;
           updateSelectedClipBar();
+          renderInspector();
+          const before = snapshot();
 
           if (tr && tr.locked) {
             renderTimeline();
@@ -1955,7 +2106,7 @@
             window.removeEventListener('pointermove', onMove);
             window.removeEventListener('pointerup', onUp);
             if (moved) {
-              pushHistory();
+              pushHistory(before);
               renderScriptLines();
             }
             renderTimeline();
@@ -1981,8 +2132,10 @@
       }
       controls.classList.remove('opacity-40', 'pointer-events-none');
       title.textContent = `${clip.label} (${formatTimecode(clip.startTime)})`;
-      document.getElementById('clipGainSlider').value = Math.round((clip.gain || 1) * 100);
-      document.getElementById('clipGainVal').textContent = Math.round((clip.gain || 1) * 100) + '%';
+      document.getElementById('clipGainSlider').value = Math.round((clip.gain ?? 1) * 100);
+      document.getElementById('clipGainVal').textContent = Math.round((clip.gain ?? 1) * 100) + '%';
+      const full = audioIdOf(clip) ? (audioStore.get(clip.audioId).duration - (clip.offset || 0)) / rateOf(clip) : 10;
+      document.getElementById('clipDurationSlider').max = Math.max(0.6, full).toFixed(1);
       document.getElementById('clipDurationSlider').value = clip.duration;
       document.getElementById('clipDurVal').textContent = clip.duration.toFixed(1) + 's';
       document.getElementById('clipFadeSlider').value = clip.fade || 0.08;
@@ -1990,10 +2143,16 @@
     }
 
     function renderInspector() {
-      const vp = document.getElementById('voicePickerSelect');
-      vp.innerHTML = state.voices.map(v => `<option value="${v.id}" ${v.id === state.selectedVoiceId ? 'selected' : ''}>${escapeHtml(v.name)} ${v.isClone ? '★' : ''}</option>`).join('');
-      const selVoice = state.voices.find(v => v.id === state.selectedVoiceId) || state.voices[0];
-      document.getElementById('voiceMetaBadge').textContent = `${selVoice.isClone ? 'Cloned' : 'Preset'} · ${selVoice.lang} · ${selVoice.tone}`;
+      const voiceTracks = state.tracks.filter(t => t.type === 'voice');
+      const track = voiceTracks.find(t => t.id === state.selectedTrackId) || voiceTracks[0];
+      document.getElementById('trackPickerSelect').innerHTML = voiceTracks.map(t => `<option value="${t.id}" ${t === track ? 'selected' : ''}>${escapeHtml(t.name)}</option>`).join('');
+      const on = 'py-1.5 rounded-lg text-xs font-semibold border bg-indigo-600 border-indigo-400 text-white';
+      const off = 'py-1.5 rounded-lg text-xs border bg-studio-card border-studio-border text-slate-300';
+      document.getElementById('genderFemaleBtn').className = track && !track.male ? on : off;
+      document.getElementById('genderMaleBtn').className = track && track.male ? on : off;
+      document.getElementById('voicePickerSelect').innerHTML =
+        `<option value="">${state.uiLang === 'bn' ? 'ব্যবহার করব না (মডেলের গলা)' : 'Off (model voice)'}</option>` +
+        state.voices.map(v => `<option value="${v.id}" ${track && v.id === track.myVoiceId ? 'selected' : ''}>★ ${escapeHtml(v.name)}</option>`).join('');
 
       const emoWrap = document.getElementById('emotionPillsWrap');
       emoWrap.innerHTML = EMOTION_PRESETS.map(em => `
@@ -2002,11 +2161,11 @@
       emoWrap.querySelectorAll('[data-emo-pill]').forEach(btn => {
         btn.addEventListener('click', () => {
           state.emotion = btn.dataset.emoPill;
-          renderInspector();
+          renderAll();
         });
       });
 
-      document.getElementById('noiseABLabel').textContent = state.noiseABMode === 'B' ? 'Clean: B (On)' : 'Orig: A (Raw)';
+      document.getElementById('noiseABLabel').textContent = denoiseBusy ? 'Cleaning…' : state.noiseABMode === 'B' ? 'Clean: B' : 'Orig: A';
       document.getElementById('noiseABBtn').className = state.noiseABMode === 'B'
         ? 'flex items-center gap-1 px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-[11px] font-medium text-emerald-300'
         : 'flex items-center gap-1 px-2 py-1.5 rounded-lg bg-studio-card hover:bg-studio-elevated border border-studio-border text-[11px] font-medium text-slate-300';
@@ -2024,15 +2183,19 @@
         <div class="flex items-center justify-between gap-2 p-2 rounded-lg bg-studio-card border border-studio-border">
           <div class="min-w-0">
             <div class="font-medium text-slate-200 truncate">${escapeHtml(v.name)}</div>
-            <div class="text-[10px] text-studio-muted">${v.lang} · ${v.tone} · ${v.age} · ${v.isClone ? 'Custom Clone' : 'Preset'}</div>
+            <div class="text-[10px] text-studio-muted">${v.lang} · ${v.tone} · ${v.age}</div>
           </div>
           ${v.isClone ? `<button type="button" data-del-voice="${v.id}" class="text-rose-400 hover:underline text-[10px]">Delete</button>` : ''}
         </div>
       `).join('');
       list.querySelectorAll('[data-del-voice]').forEach(btn => {
         btn.addEventListener('click', () => {
-          state.voices = state.voices.filter(v => v.id !== btn.dataset.delVoice);
-          if (state.selectedVoiceId === btn.dataset.delVoice) state.selectedVoiceId = state.voices[0].id;
+          const delId = btn.dataset.delVoice;
+          state.voices = state.voices.filter(v => v.id !== delId);
+          clonedSampleBlobs.delete(delId);
+          VoiceDB.deleteVoice(delId).catch(err => console.warn('IndexedDB delete failed:', err));
+          refCache.delete(delId);
+          state.tracks.forEach(t => { if (t.myVoiceId === delId) t.myVoiceId = ''; });
           renderClonedVoiceList();
           renderInspector();
         });
@@ -2062,6 +2225,249 @@
       renderTimeline();
       renderInspector();
       updateHistoryButtons();
+    }
+
+    /**********************************************************************
+     * 6B. আসল ভয়েস (/tts), নয়েজ ক্লিনিং (/denoise)
+     **********************************************************************/
+    const TAG_EMOTION = { angry: 'Anger', happy: 'Happy', excited: 'Happy', calm: 'Neutral', neutral: 'Neutral', sad: 'Sad',
+      storytelling: 'Narration', dramatic: 'Narration', whispering: 'Whisper', whisper: 'Whisper', energetic: 'Happy',
+      'news anchor': 'News', conversational: 'Conversation', fear: 'Fear', surprise: 'Surprise' };
+    const refCache = new Map(); // voiceId -> base64 WAV
+    let denoiseBusy = false;
+
+    function ttsParams(line) {
+      const track = state.tracks.find(t => t.id === line.trackId) || state.tracks[0];
+      const tags = [...line.text.matchAll(/\[([^\]]+)\]/g)].map(m => m[1].trim().toLowerCase());
+      const tag = tags.find(t => TAG_EMOTION[t]);
+      // [pause: Xs] রেখে বাকি অংশ স্বাভাবিক করা
+      const text = line.text.split(/(\[pause:\s*[\d.]+\s*s?\])/i)
+        .map((part, i) => i % 2 ? part : normalizeTextForTTS(part)).join(' ').replace(/\s+/g, ' ').trim();
+      return {
+        text,
+        lang: state.ttsLang.split('-')[0],
+        male: Boolean(track.male),
+        emotion: tag ? TAG_EMOTION[tag] : (TAG_EMOTION[state.emotion.toLowerCase()] || 'Neutral'),
+        voiceId: track.myVoiceId || ''
+      };
+    }
+
+    function lineNeedsAudio(line) {
+      const clip = state.clips.find(c => c.lineId === line.id);
+      return !clip || !audioIdOf(clip) || clip.genKey !== JSON.stringify(ttsParams(line));
+    }
+
+    function isStale(clip) {
+      const line = state.lines.find(l => l.id === clip.lineId);
+      return Boolean(line && audioIdOf(clip) && clip.genKey !== JSON.stringify(ttsParams(line)));
+    }
+
+    function blobToBase64(blob) {
+      return new Promise((resolve, reject) => {
+        const r = new FileReader();
+        r.onload = () => resolve(String(r.result).split(',')[1]);
+        r.onerror = () => reject(r.error);
+        r.readAsDataURL(blob);
+      });
+    }
+
+    // নমুনার প্রথম ৩০ সেকেন্ড, মনো WAV
+    async function referenceBase64(voiceId) {
+      if (refCache.has(voiceId)) return refCache.get(voiceId);
+      const rec = clonedSampleBlobs.get(voiceId) || (await VoiceDB.get('voice_samples', voiceId))?.blob;
+      if (!rec) throw new Error(state.uiLang === 'bn' ? 'গলার নমুনা পাওয়া যায়নি, আবার আপলোড করুন' : 'Voice sample missing, upload it again');
+      const full = await ensureAudioCtx().decodeAudioData(await rec.arrayBuffer());
+      const len = Math.min(full.length, full.sampleRate * 30);
+      const mono = ensureAudioCtx().createBuffer(1, len, full.sampleRate);
+      mono.getChannelData(0).set(full.getChannelData(0).subarray(0, len));
+      const b64 = await blobToBase64(audioBufferToWavBlob(mono));
+      refCache.set(voiceId, b64);
+      return b64;
+    }
+
+    async function storeAudio(blob, buffer) {
+      const id = 'a_' + Date.now() + '_' + Math.floor(Math.random() * 1e6);
+      audioStore.set(id, buffer);
+      try { await VoiceDB.put('audio', { id, blob }); }
+      catch (e) { showToast(state.uiLang === 'bn' ? 'অডিও সেভ হয়নি (জায়গা শেষ?)' : 'Could not save audio'); }
+      return id;
+    }
+
+    const generating = new Set();
+    let lastError = null;
+
+    async function generateLine(lineId) {
+      let line = state.lines.find(l => l.id === lineId);
+      if (!line || generating.has(lineId)) return false;
+      const params = ttsParams(line);
+      if (!params.text.replace(/\[[^\]]*\]/g, '').trim()) { showToast(state.uiLang === 'bn' ? 'লাইনটি খালি' : 'Line is empty'); return false; }
+      generating.add(lineId);
+      line.batchStatus = 'processing';
+      renderScriptLines();
+      lastError = null;
+      try {
+        if (!BackendAPI.isConfigured()) { showBackendBanner(); throw new Error('NO_BACKEND_URL'); }
+        const { voiceId, ...body } = params;
+        if (voiceId) body.ref = await referenceBase64(voiceId);
+        const blob = await BackendAPI.request('/tts', body);
+        const buffer = await ensureAudioCtx().decodeAudioData(await blob.arrayBuffer());
+        const audioId = await storeAudio(blob, buffer);
+        line = state.lines.find(l => l.id === lineId);
+        if (!line) return false; // অপেক্ষার সময় মুছে ফেলা হয়েছে
+        pushHistory();
+        applyLineAudio(line, audioId, buffer.duration / state.speed, JSON.stringify(params));
+        line.batchStatus = 'done';
+        return true;
+      } catch (err) {
+        lastError = err;
+        const failed = state.lines.find(l => l.id === lineId);
+        if (failed) failed.batchStatus = 'failed';
+        const msg = err.message === 'NO_BACKEND_URL'
+          ? (state.uiLang === 'bn' ? 'আগে সেটিংসে Colab লিংক দিন' : 'Set the Colab link in Settings first')
+          : (state.uiLang === 'bn' ? 'ভয়েস তৈরি হয়নি: ' : 'Generation failed: ') + err.message;
+        showToast(msg);
+        return false;
+      } finally {
+        generating.delete(lineId);
+        renderScriptLines();
+        renderTimeline();
+      }
+    }
+
+    // নতুন দৈর্ঘ্য অনুযায়ী পরের সংলাপগুলো সরিয়ে দেয়
+    function applyLineAudio(line, audioId, duration, genKey) {
+      state.clips = state.clips.filter(c => c.splitFrom !== line.id);
+      let clip = state.clips.find(c => c.lineId === line.id);
+      if (!clip) {
+        clip = { id: 'clip_' + Date.now(), trackId: line.trackId, lineId: line.id, label: line.scene, text: line.text, startTime: line.startTime, duration: line.duration, gain: 1.0, fade: 0.03, kind: 'voice' };
+        state.clips.push(clip);
+      }
+      const oldEnd = clip.startTime + clip.duration;
+      const delta = duration - clip.duration;
+      state.clips.forEach(c => {
+        if (c !== clip && c.kind === 'voice' && c.startTime >= oldEnd - 0.05) {
+          c.startTime = Math.max(0, c.startTime + delta);
+          const l = state.lines.find(x => x.id === c.lineId);
+          if (l) l.startTime = c.startTime;
+        }
+      });
+      Object.assign(clip, { audioId, offset: 0, duration, genKey, fade: Math.min(clip.fade || 0.03, 0.06) });
+      line.duration = duration;
+    }
+
+    async function toggleDenoise() {
+      if (denoiseBusy) return;
+      if (state.noiseABMode === 'B') { state.noiseABMode = 'A'; renderInspector(); renderTimeline(); return; }
+      const bn = state.uiLang === 'bn';
+      if (!state.noiseEnabled) { showToast(bn ? 'আগে নয়েজ ক্যান্সেলেশন চালু করুন' : 'Turn noise cancellation on first'); return; }
+      // আপলোড করা ভয়েস ক্লিপ + নির্বাচিত ভয়েস ক্লিপ (SFX/BGM নয়)
+      const ids = [...new Set(state.clips
+        .filter(c => c.kind === 'voice' && audioIdOf(c) && (!c.lineId && !c.splitFrom || c.id === state.selectedClipId))
+        .map(c => c.audioId))];
+      if (!ids.length) { showToast(bn ? 'পরিষ্কার করার মতো ভয়েস অডিও নেই (অডিও আপলোড বা ক্লিপ নির্বাচন করুন)' : 'No voice audio to clean (import audio or select a clip)'); return; }
+      const strength = state.noiseStrength;
+      denoiseBusy = true;
+      renderInspector();
+      try {
+        for (const id of ids) {
+          const key = id + '|' + strength;
+          if (denoisedStore.has(key)) continue;
+          const blob = await BackendAPI.request('/denoise?strength=' + (strength / 100), audioBufferToWavBlob(audioStore.get(id)), 'audio/wav');
+          denoisedStore.set(key, await ensureAudioCtx().decodeAudioData(await blob.arrayBuffer()));
+        }
+        if (strength === state.noiseStrength) state.noiseABMode = 'B';
+      } catch (err) {
+        showToast((bn ? 'নয়েজ ক্লিনিং হয়নি: ' : 'Denoise failed: ') + (err.message === 'NO_BACKEND_URL' ? (bn ? 'Colab লিংক নেই' : 'no Colab link') : err.message));
+      } finally {
+        denoiseBusy = false;
+        renderCache.clear();
+        renderInspector();
+        renderTimeline();
+      }
+    }
+
+    /**********************************************************************
+     * 6C. IndexedDB অটো সেভ ও আগের কাজ ফেরানো
+     **********************************************************************/
+    const SAVED_KEYS = ['tracks', 'lines', 'clips', 'dictionary', 'markers', 'ttsLang', 'speed', 'pitch', 'formant', 'emotion', 'masterVolume', 'zoom', 'deReverb', 'noiseStrength', 'selectedLineId', 'selectedClipId', 'selectedTrackId'];
+    let lastSaved = null;
+    let autosaveReady = false; // ব্যবহারকারী পপ-আপে উত্তর দেওয়ার আগে সেভ হবে না
+
+    function projectData() {
+      const data = { title: document.getElementById('projectTitleInput').value };
+      SAVED_KEYS.forEach(k => { data[k] = state[k]; });
+      return data;
+    }
+
+    async function saveProject() {
+      if (!autosaveReady) return;
+      const json = JSON.stringify(projectData());
+      if (json === lastSaved) return;
+      try {
+        await VoiceDB.put('project', { id: 'current', json, savedAt: Date.now() });
+        lastSaved = json;
+        document.getElementById('saveStatusText').textContent = (state.uiLang === 'bn' ? 'অটো সেভ হয়েছে ' : 'Auto-saved ') + new Date().toLocaleTimeString();
+      } catch (e) {
+        document.getElementById('saveStatusText').textContent = state.uiLang === 'bn' ? '⚠ সেভ হয়নি' : '⚠ Not saved';
+      }
+    }
+
+    function syncControls() {
+      const set = (id, v) => { document.getElementById(id).value = v; };
+      const label = (id, v) => { document.getElementById(id).textContent = v; };
+      set('ttsLangSelect', state.ttsLang); set('zoomSlider', state.zoom);
+      set('speedSlider', state.speed); label('speedVal', state.speed.toFixed(2) + 'x');
+      set('pitchSlider', state.pitch); label('pitchVal', (state.pitch > 0 ? '+' : '') + state.pitch + ' st');
+      set('formantSlider', state.formant); label('formantVal', state.formant);
+      set('masterVolSlider', state.masterVolume); label('masterVolVal', state.masterVolume + '%');
+      set('noiseStrengthSlider', state.noiseStrength); label('noiseStrengthVal', state.noiseStrength + '%');
+      document.getElementById('deReverbToggle').checked = state.deReverb;
+    }
+
+    async function restoreProject(record) {
+      const data = JSON.parse(record.json);
+      SAVED_KEYS.forEach(k => { if (data[k] !== undefined) state[k] = data[k]; });
+      document.getElementById('projectTitleInput').value = data.title || '';
+      state.lines.forEach(l => { if (l.batchStatus !== 'done') l.batchStatus = 'idle'; });
+      let lost = 0;
+      for (const id of new Set(state.clips.map(c => c.audioId).filter(Boolean))) {
+        try {
+          const rec = await VoiceDB.get('audio', id);
+          audioStore.set(id, await ensureAudioCtx().decodeAudioData(await rec.blob.arrayBuffer()));
+        } catch (e) { lost++; }
+      }
+      if (lost) showToast(`${lost}টি অডিও ফেরানো যায়নি — আবার তৈরি করুন`);
+      for (const key of await VoiceDB.keys('audio')) {
+        if (!state.clips.some(c => c.audioId === key)) await VoiceDB.remove('audio', key);
+      }
+      syncControls();
+      renderAll();
+    }
+
+    async function offerRestore() {
+      const begin = () => {
+        autosaveReady = true;
+        setInterval(saveProject, 2000);
+      };
+      let record = null;
+      try { record = await VoiceDB.get('project', 'current'); }
+      catch (e) { console.warn('IndexedDB unavailable:', e); return; }
+      if (!record) { lastSaved = JSON.stringify(projectData()); begin(); return; }
+      document.getElementById('restoreInfo').textContent = `${JSON.parse(record.json).title || ''} — ${new Date(record.savedAt).toLocaleString()}`;
+      showModal('restoreModal');
+      document.getElementById('restoreYesBtn').onclick = async () => {
+        hideModal('restoreModal');
+        await restoreProject(record);
+        lastSaved = record.json;
+        begin();
+      };
+      document.getElementById('restoreNoBtn').onclick = async () => {
+        hideModal('restoreModal');
+        await VoiceDB.remove('project', 'current');
+        for (const key of await VoiceDB.keys('audio')) await VoiceDB.remove('audio', key);
+        lastSaved = JSON.stringify(projectData());
+        begin();
+      };
     }
 
     /**********************************************************************
@@ -2107,11 +2513,13 @@
         mediaRecorder = new MediaRecorder(recStream);
         mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
         mediaRecorder.onstop = async () => {
-          const blob = new Blob(recChunks, { type: 'audio/webm' });
+          const blob = new Blob(recChunks, { type: mediaRecorder.mimeType || 'audio/webm' });
+          lastSampleBlob = blob;
           const ab = await blob.arrayBuffer();
           try {
             const decoded = await ensureAudioCtx().decodeAudioData(ab);
             analyzeAudioBuffer(decoded);
+            updateConsentGate();
             showToast(state.uiLang === 'bn' ? 'রেকর্ডিং বিশ্লেষণ সম্পন্ন!' : 'Recording analyzed!');
           } catch (err) {
             showToast('Audio decode failed');
@@ -2155,7 +2563,10 @@
     }
 
     function updateConsentGate() {
-      const ok = document.getElementById('consentCheckbox').checked && document.getElementById('consentPhraseInput').value.trim().length >= 4;
+      const phrase = document.getElementById('consentPhraseInput').value.trim().replace(/[।.!]+$/, '').toLowerCase().normalize('NFC');
+      const ok = document.getElementById('consentCheckbox').checked
+        && ['আমি অনুমতি দিচ্ছি', 'i give permission'].some(p => p.normalize('NFC') === phrase)
+        && Boolean(lastSampleBlob && lastSampleBuffer && lastSampleBuffer.duration >= 5);
       document.getElementById('createCloneBtn').disabled = !ok;
     }
 
@@ -2164,31 +2575,43 @@
      **********************************************************************/
     let batchCancelFlag = false;
 
+    let batchRunning = false;
+
     async function runBatchQueue() {
-      const targets = state.lines.filter(l => l.selected);
+      if (batchRunning) return;
+      const targets = state.lines.filter(l => l.selected).map(l => l.id);
       if (!targets.length) {
         showToast(state.uiLang === 'bn' ? 'অন্তত একটি লাইন সিলেক্ট করুন' : 'Select at least one line');
         return;
       }
+      if (!BackendAPI.isConfigured()) { showBackendBanner(); return; }
+      ensureAudioCtx();
+      batchRunning = true;
       batchCancelFlag = false;
       document.getElementById('cancelBatchBtn').classList.remove('hidden');
-      let done = 0;
-      targets.forEach(l => { l.batchStatus = 'queued'; });
+      state.lines.forEach(l => { if (targets.includes(l.id)) l.batchStatus = 'queued'; });
       renderScriptLines();
-
-      for (const line of targets) {
+      const progress = (done, failed) => {
+        document.getElementById('batchProgressBar').style.width = `${Math.round(((done + failed) / targets.length) * 100)}%`;
+        document.getElementById('batchCountLabel').textContent = `${done} / ${targets.length} ${state.uiLang === 'bn' ? 'সম্পন্ন' : 'done'}${failed ? ` · ${failed} ✗` : ''}`;
+      };
+      let done = 0, failed = 0;
+      progress(0, 0);
+      for (const id of targets) {
         if (batchCancelFlag) break;
-        line.batchStatus = 'processing';
-        renderScriptLines();
-        await new Promise(r => setTimeout(r, 450));
-        line.batchStatus = 'done';
-        done++;
-        document.getElementById('batchProgressBar').style.width = `${Math.round((done / targets.length) * 100)}%`;
-        document.getElementById('batchCountLabel').textContent = `${done} / ${targets.length} ${state.uiLang === 'bn' ? 'সম্পন্ন' : 'done'}`;
-        renderScriptLines();
+        if (await generateLine(id)) done++;
+        else {
+          failed++;
+          if (lastError && !lastError.status) break; // সার্ভারে পৌঁছানো যাচ্ছে না
+        }
+        progress(done, failed);
       }
+      progress(done, failed);
+      state.lines.forEach(l => { if (l.batchStatus === 'queued') l.batchStatus = 'idle'; });
+      renderScriptLines();
       document.getElementById('cancelBatchBtn').classList.add('hidden');
-      showToast(state.uiLang === 'bn' ? 'ব্যাচ কিউ সম্পন্ন!' : 'Batch queue finished!');
+      batchRunning = false;
+      showToast(state.uiLang === 'bn' ? `ব্যাচ শেষ: ${done}টি তৈরি, ${failed}টি ব্যর্থ` : `Batch finished: ${done} done, ${failed} failed`);
     }
 
     function showModal(id) { document.getElementById(id).classList.remove('hidden'); }
@@ -2219,7 +2642,7 @@
       // TTS Language
       document.getElementById('ttsLangSelect').addEventListener('change', (e) => {
         state.ttsLang = e.target.value;
-        updateNormalizedPreview();
+        renderAll();
       });
 
       // Undo / Redo
@@ -2273,7 +2696,7 @@
         pushHistory();
         const colors = ['#A855F7', '#EC4899', '#14B8A6', '#F97316'];
         const c = colors[state.tracks.length % colors.length];
-        state.tracks.push({ id: 'tr_' + Date.now(), name: `Character ${state.tracks.length + 1}`, type: 'voice', color: c, voiceId: state.selectedVoiceId, mute: false, solo: false, volume: 95, pan: 0, locked: false });
+        state.tracks.push({ id: 'tr_' + Date.now(), name: `Character ${state.tracks.length + 1}`, type: 'voice', color: c, male: false, myVoiceId: '', mute: false, solo: false, volume: 95, pan: 0, locked: false });
         renderAll();
       });
 
@@ -2300,7 +2723,7 @@
           const act = btn.dataset.aiAction;
           if (act === 'autoDirect') line.text = '[storytelling] ' + stripEmotionTags(line.text) + ' [pause: 0.4s]';
           if (act === 'banglish') line.text = convertBasicBanglish(line.text);
-          if (act === 'expandNums') line.text = normalizeTextForTTS(line.text);
+          if (act === 'expandNums') line.text = line.text.split(/(\[[^\]]*\])/).map((p, i) => i % 2 ? p : normalizeTextForTTS(p)).join(' ').replace(/\s+/g, ' ').trim();
           renderScriptLines();
           updateNormalizedPreview();
         });
@@ -2310,9 +2733,7 @@
         if (!q) return;
         const box = document.getElementById('assistantReplyBox');
         box.classList.remove('hidden');
-        box.textContent = BackendAPI.isConfigured()
-          ? `Connected backend ready. Sending direction prompt: "${q}"`
-          : `লোকালাইজড সাজেশন: "${q}" — নাটকীয়তা বাড়াতে লাইনের শুরুতে [whispering] এবং গুরুত্বপূর্ণ শব্দের আগে [pause: 0.4s] ব্যবহার করুন।`;
+        box.textContent = `এই সংস্করণে AI অ্যাসিস্ট্যান্ট যুক্ত নেই। সাধারণ পরামর্শ: লাইনের শুরুতে [happy] বা [angry] দিন, আর গুরুত্বপূর্ণ শব্দের আগে [pause: 0.4s]।`;
       });
 
       // Transport
@@ -2344,11 +2765,7 @@
       });
 
       // Noise A/B Toggle
-      document.getElementById('noiseABBtn').addEventListener('click', () => {
-        state.noiseABMode = state.noiseABMode === 'B' ? 'A' : 'B';
-        renderInspector();
-        showToast(state.noiseABMode === 'B' ? 'Noise Cleanup ON (B)' : 'Original Raw Audio (A)');
-      });
+      document.getElementById('noiseABBtn').addEventListener('click', toggleDenoise);
 
       // Snap & Zoom
       document.getElementById('snapToggleBtn').addEventListener('click', (e) => {
@@ -2364,7 +2781,7 @@
       });
       document.getElementById('clipDurationSlider').addEventListener('input', (e) => {
         const c = state.clips.find(x => x.id === state.selectedClipId);
-        if (c) { c.duration = Number(e.target.value); document.getElementById('clipDurVal').textContent = c.duration.toFixed(1) + 's'; renderTimeline(); }
+        if (c) { c.duration = Number(e.target.value); const l = state.lines.find(x => x.id === c.lineId); if (l) l.duration = c.duration; document.getElementById('clipDurVal').textContent = c.duration.toFixed(1) + 's'; renderTimeline(); }
       });
       document.getElementById('clipFadeSlider').addEventListener('input', (e) => {
         const c = state.clips.find(x => x.id === state.selectedClipId);
@@ -2380,9 +2797,9 @@
           const decoded = await ensureAudioCtx().decodeAudioData(ab);
           pushHistory();
           const id = 'clip_imp_' + Date.now();
-          customAudioBuffers.set(id, decoded);
-          const tr = state.tracks[0];
-          state.clips.push({ id, trackId: tr.id, lineId: null, label: file.name, text: '', startTime: playheadTime, duration: Math.min(25, decoded.duration), gain: 1.0, fade: 0.05, seed: 42, kind: 'voice' });
+          const tr = state.tracks.find(t => t.id === state.selectedTrackId) || state.tracks[0];
+          const audioId = await storeAudio(file, decoded);
+          state.clips.push({ id, audioId, offset: 0, trackId: tr.id, lineId: null, label: file.name, text: '', startTime: playheadTime, duration: decoded.duration / (tr.type === 'voice' ? state.speed : 1), gain: 1.0, fade: 0.05, kind: tr.type });
           state.selectedClipId = id;
           renderTimeline();
           showToast(state.uiLang === 'bn' ? 'অডিও টাইমলাইনে যুক্ত হয়েছে!' : 'Audio imported to timeline!');
@@ -2393,8 +2810,25 @@
       });
 
       // Inspector controls
-      document.getElementById('voicePickerSelect').addEventListener('change', (e) => { state.selectedVoiceId = e.target.value; renderInspector(); });
-      document.getElementById('speedSlider').addEventListener('input', (e) => { state.speed = Number(e.target.value); document.getElementById('speedVal').textContent = state.speed.toFixed(2) + 'x'; });
+      const currentTrack = () => state.tracks.find(t => t.id === document.getElementById('trackPickerSelect').value);
+      const setTrack = (patch) => { const t = currentTrack(); if (!t) return; pushHistory(); Object.assign(t, patch); renderAll(); };
+      document.getElementById('trackPickerSelect').addEventListener('change', (e) => { state.selectedTrackId = e.target.value; renderAll(); });
+      document.getElementById('genderFemaleBtn').addEventListener('click', () => setTrack({ male: false }));
+      document.getElementById('genderMaleBtn').addEventListener('click', () => setTrack({ male: true }));
+      document.getElementById('voicePickerSelect').addEventListener('change', (e) => setTrack({ myVoiceId: e.target.value }));
+      document.getElementById('speedSlider').addEventListener('input', (e) => {
+        stopPlayback();
+        const k = state.speed / Number(e.target.value);
+        state.speed = Number(e.target.value);
+        state.clips.forEach(c => {
+          if (c.kind !== 'voice' || !c.audioId) return;
+          c.duration *= k;
+          const l = state.lines.find(x => x.id === c.lineId);
+          if (l) l.duration = c.duration;
+        });
+        document.getElementById('speedVal').textContent = state.speed.toFixed(2) + 'x';
+        renderTimeline();
+      });
       document.getElementById('pitchSlider').addEventListener('input', (e) => { state.pitch = Number(e.target.value); document.getElementById('pitchVal').textContent = (state.pitch > 0 ? '+' : '') + state.pitch + ' st'; });
       document.getElementById('formantSlider').addEventListener('input', (e) => { state.formant = Number(e.target.value); document.getElementById('formantVal').textContent = state.formant; });
       document.querySelectorAll('[data-formant-preset]').forEach(btn => {
@@ -2411,22 +2845,36 @@
       document.getElementById('stabilitySlider').addEventListener('input', (e) => { state.stability = Number(e.target.value); document.getElementById('stabilityVal').textContent = state.stability + '%'; });
       document.getElementById('styleExagSlider').addEventListener('input', (e) => { state.styleExag = Number(e.target.value); document.getElementById('styleExagVal').textContent = state.styleExag + '%'; });
       document.getElementById('noiseEnableToggle').addEventListener('change', (e) => { state.noiseEnabled = e.target.checked; });
-      document.getElementById('noiseStrengthSlider').addEventListener('input', (e) => { state.noiseStrength = Number(e.target.value); document.getElementById('noiseStrengthVal').textContent = state.noiseStrength + '%'; });
+      document.getElementById('noiseStrengthSlider').addEventListener('input', (e) => { state.noiseStrength = Number(e.target.value); if (state.noiseABMode === 'B') { state.noiseABMode = 'A'; renderInspector(); } document.getElementById('noiseStrengthVal').textContent = state.noiseStrength + '%'; });
       document.getElementById('deReverbToggle').addEventListener('change', (e) => { state.deReverb = e.target.checked; });
       document.getElementById('loudnessSelect').addEventListener('change', (e) => { state.loudnessTarget = e.target.value; });
       document.getElementById('masterVolSlider').addEventListener('input', (e) => { state.masterVolume = Number(e.target.value); document.getElementById('masterVolVal').textContent = state.masterVolume + '%'; });
 
       // Modals open/close
       document.querySelectorAll('[data-close-modal]').forEach(btn => btn.addEventListener('click', () => hideModal(btn.dataset.closeModal)));
-      document.getElementById('openSettingsBtn').addEventListener('click', () => {
-        document.getElementById('hfUrlInput').value = Storage.get('hf_backend_url', '');
+      let urlUnlocked = false;
+      const refreshUrlLock = () => {
+        const locked = BackendAPI.isConfigured() && !urlUnlocked;
+        const input = document.getElementById('hfUrlInput');
+        input.readOnly = locked;
+        input.classList.toggle('opacity-60', locked);
+        document.getElementById('editHfUrlBtn').classList.toggle('hidden', !locked);
+        ['saveHfUrlBtn', 'resetHfUrlBtn'].forEach(id => document.getElementById(id).classList.toggle('hidden', locked));
+      };
+      const openSettings = () => {
+        urlUnlocked = false;
+        document.getElementById('hfUrlInput').value = BackendAPI.getUrl();
         document.getElementById('hfTestStatus').textContent = '';
+        refreshUrlLock();
         showModal('settingsModal');
-      });
-      document.getElementById('bannerGoSettingsBtn').addEventListener('click', () => { hideModal('exportModal'); showModal('settingsModal'); });
+      };
+      document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+      document.getElementById('editHfUrlBtn').addEventListener('click', () => { urlUnlocked = true; refreshUrlLock(); document.getElementById('hfUrlInput').focus(); });
+      document.getElementById('bannerGoSettingsBtn').addEventListener('click', () => { hideModal('exportModal'); hideModal('cloneModal'); openSettings(); });
       document.getElementById('bannerCloseBtn').addEventListener('click', () => document.getElementById('backendNoticeBanner').classList.add('hidden'));
 
       document.getElementById('saveHfUrlBtn').addEventListener('click', () => {
+        if (document.getElementById('hfUrlInput').readOnly) return;
         const raw = document.getElementById('hfUrlInput').value;
         const norm = normalizeBackendUrl(raw);
         if (raw.trim() && !norm) {
@@ -2438,11 +2886,15 @@
         document.getElementById('hfUrlInput').value = norm;
         document.getElementById('hfTestStatus').innerHTML = `<span class="text-emerald-400">Saved: ${escapeHtml(norm || 'Cleared')}</span>`;
         document.getElementById('backendNoticeBanner').classList.add('hidden');
+        urlUnlocked = false;
+        refreshUrlLock();
         applyI18n();
       });
       document.getElementById('resetHfUrlBtn').addEventListener('click', () => {
+        if (document.getElementById('hfUrlInput').readOnly) return;
         Storage.remove('hf_backend_url');
         document.getElementById('hfUrlInput').value = '';
+        refreshUrlLock();
         document.getElementById('hfTestStatus').innerHTML = '<span class="text-amber-300">Cleared from localStorage</span>';
         applyI18n();
       });
@@ -2470,20 +2922,27 @@
       document.getElementById('cloneFileInput').addEventListener('change', async (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        lastSampleBlob = file;
+        lastSampleBuffer = null;
+        document.getElementById('consentCheckbox').checked = false;
+        updateConsentGate();
         document.getElementById('cloneFileName').textContent = file.name;
         try {
           const decoded = await ensureAudioCtx().decodeAudioData(await file.arrayBuffer());
           analyzeAudioBuffer(decoded);
+          updateConsentGate();
         } catch (err) {
+          lastSampleBlob = null;
           showToast('Unsupported audio file');
         }
       });
       document.getElementById('consentCheckbox').addEventListener('change', updateConsentGate);
       document.getElementById('consentPhraseInput').addEventListener('input', updateConsentGate);
-      document.getElementById('createCloneBtn').addEventListener('click', () => {
+      document.getElementById('createCloneBtn').addEventListener('click', async () => {
+        if (!lastSampleBlob) return;
         const name = document.getElementById('cloneVoiceName').value.trim() || ('Custom Clone ' + (state.voices.length + 1));
         const newId = 'v_clone_' + Date.now();
-        state.voices.push({
+        const voiceObj = {
           id: newId,
           name,
           lang: state.ttsLang,
@@ -2491,14 +2950,27 @@
           tone: document.getElementById('cloneVoiceTone').value,
           age: document.getElementById('cloneVoiceAge').value,
           isClone: true,
-          baseFreq: 175
-        });
-        state.selectedVoiceId = newId;
+          baseFreq: 175,
+          savedInIDB: true
+        };
+        state.voices.push(voiceObj);
+        if (lastSampleBlob) clonedSampleBlobs.set(newId, lastSampleBlob);
+        try {
+          await VoiceDB.saveVoice(voiceObj, lastSampleBlob || null);
+        } catch (err) {
+          console.warn('IndexedDB save failed:', err);
+        }
+        lastSampleBlob = null;
+        const track = state.tracks.find(t => t.id === document.getElementById('trackPickerSelect').value);
+        if (track) track.myVoiceId = newId; // বর্তমান চরিত্রে বসানো
+        document.getElementById('consentCheckbox').checked = false;
+        document.getElementById('consentPhraseInput').value = '';
+        updateConsentGate();
         renderClonedVoiceList();
-        renderInspector();
+        renderAll();
         document.getElementById('cloneVoiceName').value = '';
         if (!BackendAPI.isConfigured()) showBackendBanner();
-        showToast(state.uiLang === 'bn' ? `"${name}" ভয়েস লাইব্রেরিতে যুক্ত হয়েছে!` : `Added "${name}" to library!`);
+        showToast(state.uiLang === 'bn' ? `"${name}" লোকাল IndexedDB-তে স্থায়ীভাবে সেভ হয়েছে!` : `Saved "${name}" permanently to IndexedDB!`);
       });
 
       // Dictionary modal
@@ -2558,12 +3030,15 @@
       }
       pushHistory();
       const firstDur = t - clip.startTime;
+      const rate = rateOf(clip);
       const secondDur = clip.duration - firstDur;
       clip.duration = Number(firstDur.toFixed(2));
       const newClip = {
         ...clip,
         id: 'clip_' + Date.now(),
         lineId: null,
+        splitFrom: clip.lineId || clip.splitFrom || null,
+        offset: (clip.offset || 0) + firstDur * rate,
         label: clip.label + ' (Part 2)',
         startTime: Number(t.toFixed(2)),
         duration: Number(secondDur.toFixed(2))
@@ -2574,9 +3049,45 @@
       showToast(state.uiLang === 'bn' ? 'ক্লিপ স্প্লিট করা হয়েছে' : 'Clip split at playhead');
     }
 
+    // Wire Update Notice Banner buttons
+    document.getElementById('applyUpdateBtn').addEventListener('click', async () => {
+      await saveProject();
+      Storage.remove('pending_app_version');
+      const targetUrl = window.location.pathname + '?updated=' + Date.now();
+      window.location.replace(targetUrl);
+    });
+    document.getElementById('dismissUpdateBtn').addEventListener('click', () => {
+      document.getElementById('updateNoticeBanner').classList.add('hidden');
+    });
+
+    // Re-check for app updates whenever user comes back online
+    window.addEventListener('online', () => checkForAppUpdate(true));
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') checkForAppUpdate(true);
+      else saveProject();
+    });
+    setInterval(() => checkForAppUpdate(true), 30 * 60 * 1000);
+
     // Boot
-    renderAll();
-    bindEvents();
+    async function bootApp() {
+      try {
+        const savedVoices = await VoiceDB.getAllVoices();
+        if (savedVoices.length) {
+          savedVoices.forEach(sv => {
+            if (sv.isClone && !state.voices.some(v => v.id === sv.id)) state.voices.push(sv);
+          });
+        }
+      } catch (err) {
+        console.warn('IndexedDB load skipped:', err);
+      }
+      renderAll();
+      bindEvents();
+      await offerRestore();
+      const badge = document.getElementById('appVersionBadge');
+      if (badge) badge.textContent = 'v' + APP_VERSION;
+      checkForAppUpdate(true);
+    }
+    bootApp();
   </script>
 </body>
 </html>
